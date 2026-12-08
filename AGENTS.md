@@ -33,3 +33,7 @@
 - `npm run lint -w client` fails because `eslint.config.js` points Tailwind at missing `src/styles/index.css`; the actual stylesheet is `src/index.css`.
 - `tsconfig.build.json` compiles only `src/`. `server/lib` and `server/prisma` are not emitted to `dist`; move Prisma code under `src/` or extend the build config before importing it from Express.
 - Auth/session/passport, lucide-react, and react-router-dom are declared but unused in code; no auth or routing is implemented. `SESSION_SECRET`, `ADMIN_PASSWORD`, and `CLOUDINARY_URL` remain commented placeholders in `server/.env.example`.
+
+## References
+- `docs/knowledge-base/README.md` — the project's reference material (The Odin Project: API Basics, API Security, Project: Blog API).
+- `docs/knowledge-base/requirements.md` is the project spec: target Prisma models, route map, JWT auth design, and the prerequisites to fix before adding routes. Consult it before changing models or API routes.

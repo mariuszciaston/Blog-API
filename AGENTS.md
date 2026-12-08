@@ -34,6 +34,24 @@
 - `tsconfig.build.json` compiles only `src/`. `server/lib` and `server/prisma` are not emitted to `dist`; move Prisma code under `src/` or extend the build config before importing it from Express.
 - Auth/session/passport, lucide-react, and react-router-dom are declared but unused in code; no auth or routing is implemented. `SESSION_SECRET`, `ADMIN_PASSWORD`, and `CLOUDINARY_URL` remain commented placeholders in `server/.env.example`.
 
+## Use git
+Complete the work and verify it first, then ask the user whether to commit the
+resulting changes. Do not ask about committing before starting the work, and do
+not decide to commit on your own. Commit only after the user explicitly approves.
+
+All commit messages must follow **Conventional Commits (Angular variant)**:
+
+- required format: `<type>(<scope>): <subject>`
+- `scope` is optional
+- do not use merge commits (`Merge branch ...`) - they are blocked in CI
+
+Examples:
+
+- `feat(server): add posts CRUD routes`
+- `docs(knowledge-base): add Odin Project API lessons and project spec`
+- `fix(client): correct api proxy target`
+- `chore(deps): bump prisma to 7.2.0`
+
 ## References
 - `docs/knowledge-base/README.md` — the project's reference material (The Odin Project: API Basics, API Security, Project: Blog API).
 - `docs/knowledge-base/requirements.md` is the project spec: target Prisma models, route map, JWT auth design, and the prerequisites to fix before adding routes. Consult it before changing models or API routes.

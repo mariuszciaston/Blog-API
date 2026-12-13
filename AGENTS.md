@@ -1,5 +1,13 @@
 # AGENTS.md
 
+## Scope and simplicity
+
+- Make the smallest change that solves the stated problem.
+- Do not change unrelated files or configuration along the way.
+- Before reporting, read your whole diff and remove anything you cannot justify by the task: duplicated or dead code, unrelated formatting and comment moves.
+- If the work grows into several independent capabilities, propose splitting it into separate commits before continuing.
+- When fixing a pattern, search the repository for other instances and fix them all, or list the remaining ones.
+
 ## Repo shape
 - npm-workspaces monorepo, coordinated from the root with `concurrently`:
   - `client` — React 19, Vite 7, Tailwind 4, React Compiler.

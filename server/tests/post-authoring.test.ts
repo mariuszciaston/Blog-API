@@ -64,15 +64,17 @@ describe('POST /api/posts', () => {
 		expect(body).not.toHaveProperty('passwordHash');
 	});
 
-	const forbiddenFields: [string, unknown][] = [
-		['author', 'Bob'],
-		['authorId', 42],
-		['published', true],
+	const forbiddenFields: [string, string, unknown][] = [
+		['author', 'author', 'Bob'],
+		['authorId', 'authorId', 42],
+		['published true', 'published', true],
+		['published false', 'published', false],
+		['__proto__', '__proto__', 'polluted'],
 	];
 
 	it.each(forbiddenFields)(
-		'rejects the forbidden %s field and creates nothing',
-		async (field, value) => {
+		'rejects the %s field and creates nothing',
+		async (_label, field, value) => {
 			const token = await loginToken(alice);
 
 			const response = await request(app)
@@ -108,7 +110,7 @@ describe('POST /api/posts', () => {
 		[
 			'a non-string title',
 			{ content: 'Post content', title: 42 },
-			{ title: 'Title is required.' },
+			{ title: 'Title must be a string.' },
 		],
 		[
 			'a blank title',
@@ -123,7 +125,7 @@ describe('POST /api/posts', () => {
 		[
 			'a non-string content',
 			{ content: [], title: 'Post title' },
-			{ content: 'Content is required.' },
+			{ content: 'Content must be a string.' },
 		],
 		[
 			'a blank content',
@@ -267,6 +269,13 @@ describe('GET /api/posts/mine', () => {
 			published: true,
 			title: 'Bob published post',
 		});
+		await createPost({
+			authorId: bobUser.id,
+			content: 'Bob draft content',
+			createdAt: new Date('2026-01-06T10:00:00.000Z'),
+			published: false,
+			title: 'Bob draft post',
+		});
 		const token = await loginToken(alice);
 
 		const response = await request(app)
@@ -294,6 +303,6 @@ describe('GET /api/posts/mine', () => {
 				updatedAt: '2026-01-02T10:00:00.000Z',
 			},
 		]);
-		expect(JSON.stringify(response.body)).not.toContain('Bob published post');
+		expect(JSON.stringify(response.body)).not.toContain('Bob');
 	});
 });

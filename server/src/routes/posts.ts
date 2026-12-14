@@ -19,11 +19,13 @@ const postSelect = {
 	updatedAt: true,
 } as const;
 
+const postOrderBy = [{ createdAt: 'desc' }, { id: 'desc' }] as const;
+
 export const postsRouter = Router();
 
 postsRouter.get('/', async (_request, response) => {
 	const posts = await prisma.post.findMany({
-		orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+		orderBy: [...postOrderBy],
 		select: postSelect,
 		where: { published: true },
 	});
@@ -51,7 +53,7 @@ postsRouter.get('/mine', authenticate, async (request, response) => {
 	const user = requireAuthenticatedUser(request);
 
 	const posts = await prisma.post.findMany({
-		orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+		orderBy: [...postOrderBy],
 		select: postSelect,
 		where: { authorId: user.id },
 	});

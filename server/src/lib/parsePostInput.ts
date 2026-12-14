@@ -1,8 +1,23 @@
 import { HttpError } from './httpError.js';
 
-const titleMaxLength = 200;
-const contentMaxLength = 10_000;
-const allowedFields = new Set(['content', 'title']);
+interface TextField {
+	label: string;
+	maxLength: number;
+	name: string;
+}
+
+const title = {
+	label: 'Title',
+	maxLength: 200,
+	name: 'title',
+} satisfies TextField;
+const content = {
+	label: 'Content',
+	maxLength: 10_000,
+	name: 'content',
+} satisfies TextField;
+const textFields = [title, content];
+const allowedFields = new Set(textFields.map(({ name }) => name));
 
 export interface PostFields {
 	content: string;
@@ -17,53 +32,56 @@ export function parsePostInput(body: unknown): PostFields {
 	}
 
 	const record = body as Record<string, unknown>;
-	const fields: Record<string, string> = {};
+	const fields = new Map<string, string>();
 
 	for (const field of Object.keys(record)) {
 		if (!allowedFields.has(field)) {
-			fields[field] = `${field} cannot be set by the client.`;
+			fields.set(field, `${field} cannot be set by the client.`);
 		}
 	}
 
-	const title = readString(
-		record.title,
-		'title',
-		'Title',
-		titleMaxLength,
-		fields,
-	);
-	const content = readString(
-		record.content,
-		'content',
-		'Content',
-		contentMaxLength,
-		fields,
-	);
+	const parsed = {
+		content: readString(record[content.name], content, fields),
+		title: readString(record[title.name], title, fields),
+	};
 
-	if (Object.keys(fields).length > 0) {
-		throw new HttpError(400, 'Validation failed.', fields);
+	if (fields.size > 0) {
+		throw new HttpError(400, 'Validation failed.', Object.fromEntries(fields));
 	}
 
-	return { content, title };
+	return parsed;
 }
 
 function readString(
 	value: unknown,
-	field: string,
-	label: string,
-	maxLength: number,
-	fields: Record<string, string>,
+	field: TextField,
+	fields: Map<string, string>,
 ): string {
-	if (typeof value !== 'string' || !value.trim()) {
-		fields[field] = `${label} is required.`;
+	if (value === null || value === undefined) {
+		fields.set(field.name, `${field.label} is required.`);
+
+		return '';
+	}
+
+	if (typeof value !== 'string') {
+		fields.set(field.name, `${field.label} must be a string.`);
 
 		return '';
 	}
 
 	const trimmed = value.trim();
 
-	if (trimmed.length > maxLength) {
-		fields[field] = `${label} must be at most ${maxLength} characters.`;
+	if (!trimmed) {
+		fields.set(field.name, `${field.label} is required.`);
+
+		return '';
+	}
+
+	if (trimmed.length > field.maxLength) {
+		fields.set(
+			field.name,
+			`${field.label} must be at most ${field.maxLength} characters.`,
+		);
 	}
 
 	return trimmed;

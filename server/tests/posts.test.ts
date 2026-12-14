@@ -136,7 +136,7 @@ describe('GET /api/posts/:postId', () => {
 		expectErrorEnvelope(draftResponse.body);
 	});
 
-	it.each(['abc', '0', '-1', '1.5', '2147483648'])(
+	it.each(['abc', '0', '01', '-1', '1.5', '2147483648'])(
 		'rejects the malformed identifier %s with 400',
 		async (postId) => {
 			const response = await request(app).get(`/api/posts/${postId}`);

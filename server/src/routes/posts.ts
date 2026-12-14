@@ -28,6 +28,16 @@ const postSelect = {
 
 const postOrderBy = [{ createdAt: 'desc' }, { id: 'desc' }] as const;
 
+const commentSelect = {
+	author: { select: { id: true, name: true } },
+	authorName: true,
+	content: true,
+	createdAt: true,
+	id: true,
+} as const;
+
+const commentOrderBy = [{ createdAt: 'asc' }, { id: 'asc' }] as const;
+
 async function requireOwnedPostId(request: Request): Promise<number> {
 	const user = requireAuthenticatedUser(request);
 	const postId = readPostId(request);
@@ -90,6 +100,26 @@ postsRouter.get('/mine', authenticate, async (request, response) => {
 	});
 
 	response.json(posts);
+});
+
+postsRouter.get('/:postId/comments', async (request, response) => {
+	const postId = parseId(request.params.postId, 'Post');
+	const post = await prisma.post.findFirst({
+		select: { id: true },
+		where: { id: postId, published: true },
+	});
+
+	if (!post) {
+		throw new HttpError(404, 'Post not found.');
+	}
+
+	const comments = await prisma.comment.findMany({
+		orderBy: [...commentOrderBy],
+		select: commentSelect,
+		where: { postId: post.id },
+	});
+
+	response.json(comments);
 });
 
 postsRouter.get('/:postId', async (request, response) => {

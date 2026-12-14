@@ -5,6 +5,14 @@ import { expect } from 'vitest';
 import { app } from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
 
+export interface CommentResponse {
+	author: null | { id: number; name: string };
+	authorName: null | string;
+	content: string;
+	createdAt: string;
+	id: number;
+}
+
 export interface PostResponse {
 	author: { id: number; name: string };
 	content: string;
@@ -13,6 +21,14 @@ export interface PostResponse {
 	published: boolean;
 	title: string;
 	updatedAt: string;
+}
+
+export interface TestComment {
+	authorId?: number;
+	authorName?: string;
+	content: string;
+	createdAt?: Date;
+	postId: number;
 }
 
 export interface TestPost {
@@ -43,6 +59,18 @@ export const bob = {
 	name: 'Bob',
 	password: 'bob-password',
 } satisfies TestUser;
+
+export async function createComment(input: TestComment) {
+	return prisma.comment.create({
+		data: {
+			authorId: input.authorId ?? null,
+			authorName: input.authorName ?? null,
+			content: input.content,
+			createdAt: input.createdAt,
+			postId: input.postId,
+		},
+	});
+}
 
 export async function createPost(input: TestPost) {
 	return prisma.post.create({

@@ -7,26 +7,12 @@ import { env } from '../src/config/env.js';
 import { prisma } from '../src/lib/prisma.js';
 import {
 	alice,
+	bob,
 	createUser,
 	expectErrorEnvelope,
+	loginToken,
 	resetDatabase,
 } from './helpers.js';
-
-async function loginToken(email: string, password: string): Promise<string> {
-	const response = await request(app)
-		.post('/api/auth/login')
-		.send({ email, password });
-
-	expect(response.status).toBe(200);
-
-	const body = response.body as { token?: unknown };
-
-	if (typeof body.token !== 'string') {
-		throw new Error('Expected a token.');
-	}
-
-	return body.token;
-}
 
 describe('POST /api/auth/login', () => {
 	beforeEach(async () => {
@@ -35,7 +21,7 @@ describe('POST /api/auth/login', () => {
 	});
 
 	it('returns a seven-day token for valid credentials', async () => {
-		const token = await loginToken(alice.email, alice.password);
+		const token = await loginToken(alice);
 		const payload = jwt.decode(token) as JwtPayload;
 		const user = await prisma.user.findUniqueOrThrow({
 			where: { email: alice.email },
@@ -80,7 +66,7 @@ describe('GET /api/auth/me', () => {
 	});
 
 	it('returns the caller profile without a password hash', async () => {
-		const token = await loginToken(alice.email, alice.password);
+		const token = await loginToken(alice);
 		const response = await request(app)
 			.get('/api/auth/me')
 			.set('Authorization', `Bearer ${token}`);
@@ -177,7 +163,7 @@ describe('GET /api/auth/me', () => {
 	});
 
 	it('rejects a token whose user no longer exists', async () => {
-		const token = await loginToken(alice.email, alice.password);
+		const token = await loginToken(alice);
 
 		await prisma.user.delete({ where: { id: aliceUser.id } });
 
@@ -189,13 +175,9 @@ describe('GET /api/auth/me', () => {
 	});
 
 	it('resolves the user from the database instead of trusting token claims', async () => {
-		const bob = await createUser({
-			email: 'bob@example.com',
-			name: 'Bob',
-			password: 'bob-password',
-		});
+		const bobUser = await createUser(bob);
 		const token = jwt.sign(
-			{ email: bob.email, name: bob.name },
+			{ email: bobUser.email, name: bobUser.name },
 			env.jwtSecret,
 			{ expiresIn: '1h', subject: String(aliceUser.id) },
 		);

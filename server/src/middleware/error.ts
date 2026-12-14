@@ -9,7 +9,12 @@ export function errorHandler(
 	_next: NextFunction,
 ): void {
 	if (error instanceof HttpError) {
-		response.status(error.status).json({ error: { message: error.message } });
+		response.status(error.status).json({
+			error: {
+				...(error.fields ? { fields: error.fields } : {}),
+				message: error.message,
+			},
+		});
 		return;
 	}
 

@@ -1,6 +1,8 @@
 import bcrypt from 'bcryptjs';
+import request from 'supertest';
 import { expect } from 'vitest';
 
+import { app } from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
 
 export interface TestPost {
@@ -22,6 +24,12 @@ export const alice = {
 	email: 'alice@example.com',
 	name: 'Alice',
 	password: 'alice-password',
+} satisfies TestUser;
+
+export const bob = {
+	email: 'bob@example.com',
+	name: 'Bob',
+	password: 'bob-password',
 } satisfies TestUser;
 
 export async function createPost(input: TestPost) {
@@ -51,6 +59,19 @@ export function expectErrorEnvelope(body: unknown): void {
 	const envelope = body as { error?: { message?: unknown } };
 
 	expect(typeof envelope.error?.message).toBe('string');
+}
+
+export async function loginToken(user: TestUser): Promise<string> {
+	const response = await request(app)
+		.post('/api/auth/login')
+		.send({ email: user.email, password: user.password });
+	const body = response.body as { token?: unknown };
+
+	if (response.status !== 200 || typeof body.token !== 'string') {
+		throw new Error(`Expected a login token, received ${response.status}.`);
+	}
+
+	return body.token;
 }
 
 export async function resetDatabase(): Promise<void> {

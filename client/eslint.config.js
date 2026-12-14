@@ -20,7 +20,7 @@ export default defineConfig([
     settings: {
       // Define the tailwindcss settings with the MANDATORY `cssConfigPath`
       tailwindcss: {
-        cssConfigPath: "./src/styles/index.css",
+        cssConfigPath: "./src/index.css",
       },
     },
     // Optional: Customize the rules to your needs

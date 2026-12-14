@@ -1,40 +1,67 @@
-import { prisma } from "../src/lib/prisma.js";
+import bcrypt from 'bcryptjs';
 
-async function main() {
-  // Create a new user with a post
-  const user = await prisma.user.create({
-    data: {
-      email: "alice@prisma.io",
-      name: "Alice",
-      posts: {
-        create: {
-          content: "This is my first post!",
-          published: true,
-          title: "Hello World",
-        },
-      },
-    },
-    include: {
-      posts: true,
-    },
-  });
-  console.log("Created user:", user);
+import { prisma } from '../src/lib/prisma.js';
 
-  // Fetch all users with their posts
-  const allUsers = await prisma.user.findMany({
-    include: {
-      posts: true,
-    },
-  });
-  console.log("All users:", JSON.stringify(allUsers, null, 2));
+const devPassword = 'password123';
+
+interface SeedAuthor {
+	email: string;
+	name: string;
+	post: {
+		content: string;
+		title: string;
+	};
+}
+
+const authors: SeedAuthor[] = [
+	{
+		email: 'alice@example.com',
+		name: 'Alice',
+		post: {
+			content: 'This is my first post!',
+			title: 'Hello World',
+		},
+	},
+	{
+		email: 'bob@example.com',
+		name: 'Bob',
+		post: {
+			content: 'Bob writes here too.',
+			title: 'Second Post',
+		},
+	},
+];
+
+async function main(): Promise<void> {
+	const passwordHash = await bcrypt.hash(devPassword, 12);
+
+	for (const author of authors) {
+		await prisma.user.upsert({
+			create: {
+				email: author.email,
+				name: author.name,
+				passwordHash,
+				posts: {
+					create: author.post,
+				},
+			},
+			update: {
+				name: author.name,
+				passwordHash,
+			},
+			where: { email: author.email },
+		});
+	}
+
+	console.log(`Seeded ${authors.length} authors.`);
 }
 
 main()
-  .then(async () => {
-    await prisma.$disconnect();
-  })
-  .catch(async (e) => {
-    console.error(e);
-    await prisma.$disconnect();
-    process.exit(1);
-  });
+	.then(async () => {
+		await prisma.$disconnect();
+	})
+	.catch(async (error: unknown) => {
+		console.error(error);
+		await prisma.$disconnect();
+		process.exit(1);
+	});

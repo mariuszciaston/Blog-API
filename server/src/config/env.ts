@@ -52,10 +52,17 @@ const serverPort = isDev
 const clientPort = isDev
 	? readPort('VITE_CLIENT_DEV_PORT', 5173)
 	: readPort('VITE_CLIENT_PROD_PORT', 4173);
+const jwtSecret = process.env.JWT_SECRET ?? '';
+
+if (!jwtSecret) {
+	throw new Error(
+		'JWT_SECRET is missing. Add it to the repository-root .env file.',
+	);
+}
 
 export const env = {
 	clientOrigin: `http://localhost:${clientPort}`,
 	databaseUrl: process.env.DATABASE_URL ?? '',
-	jwtSecret: process.env.JWT_SECRET ?? '',
+	jwtSecret,
 	serverPort,
 };

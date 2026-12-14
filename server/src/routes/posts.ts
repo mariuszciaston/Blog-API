@@ -1,12 +1,14 @@
 import { type Request, Router } from 'express';
 
 import { HttpError } from '../lib/httpError.js';
+import { parseCommentInput } from '../lib/parseCommentInput.js';
 import { parseId } from '../lib/parseId.js';
 import { parsePostInput } from '../lib/parsePostInput.js';
 import { parsePublishInput } from '../lib/parsePublishInput.js';
 import { prisma } from '../lib/prisma.js';
 import {
 	authenticate,
+	optionalAuthenticate,
 	requireAuthenticatedUser,
 } from '../middleware/authenticate.js';
 
@@ -121,6 +123,40 @@ postsRouter.get('/:postId/comments', async (request, response) => {
 
 	response.json(comments);
 });
+
+postsRouter.post(
+	'/:postId/comments',
+	optionalAuthenticate,
+	async (request, response) => {
+		const postId = readPostId(request);
+		const post = await prisma.post.findFirst({
+			select: { id: true },
+			where: { id: postId, published: true },
+		});
+
+		if (!post) {
+			throw new HttpError(404, 'Post not found.');
+		}
+
+		const user = request.user;
+		const { authorName, content } = parseCommentInput(request.body, {
+			ignoreAuthorName: user !== undefined,
+		});
+
+		const comment = await prisma.comment.create({
+			data: {
+				authorId: user?.id ?? null,
+				// A registered author is attributed by the account, never the body.
+				authorName,
+				content,
+				postId: post.id,
+			},
+			select: commentSelect,
+		});
+
+		response.status(201).json(comment);
+	},
+);
 
 postsRouter.get('/:postId', async (request, response) => {
 	const postId = parseId(request.params.postId, 'Post');

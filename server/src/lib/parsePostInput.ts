@@ -1,11 +1,10 @@
 import { HttpError } from './httpError.js';
 import { requireJsonObject } from './requireJsonObject.js';
-
-interface TextField {
-	label: string;
-	maxLength: number;
-	name: string;
-}
+import {
+	readString,
+	rejectUnexpectedFields,
+	type TextField,
+} from './textField.js';
 
 const title = {
 	label: 'Title',
@@ -29,11 +28,7 @@ export function parsePostInput(body: unknown): PostFields {
 	const record = requireJsonObject(body);
 	const fields = new Map<string, string>();
 
-	for (const field of Object.keys(record)) {
-		if (!allowedFields.has(field)) {
-			fields.set(field, `${field} cannot be set by the client.`);
-		}
-	}
+	rejectUnexpectedFields(record, allowedFields, fields);
 
 	const parsed = {
 		content: readString(record[content.name], content, fields),
@@ -45,39 +40,4 @@ export function parsePostInput(body: unknown): PostFields {
 	}
 
 	return parsed;
-}
-
-function readString(
-	value: unknown,
-	field: TextField,
-	fields: Map<string, string>,
-): string {
-	if (value === null || value === undefined) {
-		fields.set(field.name, `${field.label} is required.`);
-
-		return '';
-	}
-
-	if (typeof value !== 'string') {
-		fields.set(field.name, `${field.label} must be a string.`);
-
-		return '';
-	}
-
-	const trimmed = value.trim();
-
-	if (!trimmed) {
-		fields.set(field.name, `${field.label} is required.`);
-
-		return '';
-	}
-
-	if (trimmed.length > field.maxLength) {
-		fields.set(
-			field.name,
-			`${field.label} must be at most ${field.maxLength} characters.`,
-		);
-	}
-
-	return trimmed;
 }

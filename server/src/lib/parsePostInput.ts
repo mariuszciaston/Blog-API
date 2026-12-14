@@ -1,4 +1,5 @@
 import { HttpError } from './httpError.js';
+import { requireJsonObject } from './requireJsonObject.js';
 
 interface TextField {
 	label: string;
@@ -25,13 +26,7 @@ export interface PostFields {
 }
 
 export function parsePostInput(body: unknown): PostFields {
-	if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-		throw new HttpError(400, 'Validation failed.', {
-			body: 'Request body must be a JSON object.',
-		});
-	}
-
-	const record = body as Record<string, unknown>;
+	const record = requireJsonObject(body);
 	const fields = new Map<string, string>();
 
 	for (const field of Object.keys(record)) {

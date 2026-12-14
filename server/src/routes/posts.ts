@@ -1,13 +1,20 @@
-import { Router } from 'express';
+import { type Request, Router } from 'express';
 
 import { HttpError } from '../lib/httpError.js';
 import { parseId } from '../lib/parseId.js';
 import { parsePostInput } from '../lib/parsePostInput.js';
+import { parsePublishInput } from '../lib/parsePublishInput.js';
 import { prisma } from '../lib/prisma.js';
 import {
 	authenticate,
 	requireAuthenticatedUser,
 } from '../middleware/authenticate.js';
+
+function readPostId(request: Request): number {
+	const { postId } = request.params;
+
+	return parseId(typeof postId === 'string' ? postId : '', 'Post');
+}
 
 const postSelect = {
 	author: { select: { id: true, name: true } },
@@ -20,6 +27,30 @@ const postSelect = {
 } as const;
 
 const postOrderBy = [{ createdAt: 'desc' }, { id: 'desc' }] as const;
+
+async function requireOwnedPostId(request: Request): Promise<number> {
+	const user = requireAuthenticatedUser(request);
+	const postId = readPostId(request);
+	const post = await prisma.post.findUnique({
+		select: { authorId: true, published: true },
+		where: { id: postId },
+	});
+
+	if (!post) {
+		throw new HttpError(404, 'Post not found.');
+	}
+
+	if (post.authorId !== user.id) {
+		// Another author's published post is forbidden; their draft stays invisible.
+		if (post.published) {
+			throw new HttpError(403, 'You can only modify your own posts.');
+		}
+
+		throw new HttpError(404, 'Post not found.');
+	}
+
+	return postId;
+}
 
 export const postsRouter = Router();
 
@@ -74,3 +105,41 @@ postsRouter.get('/:postId', async (request, response) => {
 
 	response.json(post);
 });
+
+postsRouter.put('/:postId', authenticate, async (request, response) => {
+	const postId = await requireOwnedPostId(request);
+	const { content, title } = parsePostInput(request.body);
+
+	const post = await prisma.post.update({
+		data: { content, title },
+		select: postSelect,
+		where: { id: postId },
+	});
+
+	response.json(post);
+});
+
+postsRouter.delete('/:postId', authenticate, async (request, response) => {
+	const postId = await requireOwnedPostId(request);
+
+	await prisma.post.delete({ where: { id: postId } });
+
+	response.status(204).end();
+});
+
+postsRouter.patch(
+	'/:postId/publish',
+	authenticate,
+	async (request, response) => {
+		const postId = await requireOwnedPostId(request);
+		const published = parsePublishInput(request.body);
+
+		const post = await prisma.post.update({
+			data: { published },
+			select: postSelect,
+			where: { id: postId },
+		});
+
+		response.json(post);
+	},
+);

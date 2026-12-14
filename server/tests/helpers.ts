@@ -5,6 +5,16 @@ import { expect } from 'vitest';
 import { app } from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
 
+export interface PostResponse {
+	author: { id: number; name: string };
+	content: string;
+	createdAt: string;
+	id: number;
+	published: boolean;
+	title: string;
+	updatedAt: string;
+}
+
 export interface TestPost {
 	authorId: number;
 	content: string;
@@ -13,6 +23,8 @@ export interface TestPost {
 	title: string;
 	updatedAt?: Date;
 }
+
+export const malformedPostIds = ['abc', '0', '01', '-1', '1.5', '2147483648'];
 
 export interface TestUser {
 	email: string;

@@ -10,18 +10,9 @@ import {
 	createUser,
 	expectErrorEnvelope,
 	loginToken,
+	PostResponse,
 	resetDatabase,
 } from './helpers.js';
-
-interface PostResponse {
-	author: { id: number; name: string };
-	content: string;
-	createdAt: string;
-	id: number;
-	published: boolean;
-	title: string;
-	updatedAt: string;
-}
 
 describe('POST /api/posts', () => {
 	let aliceUser: Awaited<ReturnType<typeof createUser>>;

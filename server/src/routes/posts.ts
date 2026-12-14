@@ -193,7 +193,10 @@ postsRouter.delete(
 		// The comment author moderates their own words; the post author moderates
 		// everything under their post.
 		if (comment.authorId !== user.id && post.authorId !== user.id) {
-			throw new HttpError(403, 'You can only delete your own comments.');
+			throw new HttpError(
+				403,
+				'You can only delete your own comment or comments on your own post.',
+			);
 		}
 
 		await prisma.comment.delete({ where: { id: comment.id } });

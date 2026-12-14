@@ -149,24 +149,32 @@ describe('DELETE /api/posts/:postId/comments/:commentId', () => {
 	});
 
 	it('returns 404 when the comment belongs to a different post', async () => {
+		const requestPost = await createPost({
+			authorId: bobUser.id,
+			content: 'Request content',
+			published: true,
+			title: 'Request post',
+		});
 		const otherPost = await createPost({
-			authorId: aliceUser.id,
+			authorId: bobUser.id,
 			content: 'Other content',
 			published: true,
 			title: 'Other post',
 		});
+		// Alice authors the comment, so only the post scoping stops her deleting
+		// it through the wrong post.
 		const comment = await createComment({
-			authorId: bobUser.id,
-			content: 'Bob comment on the other post',
+			authorId: aliceUser.id,
+			content: 'Alice comment on the other post',
 			postId: otherPost.id,
 		});
 		const token = await loginToken(alice);
 
 		const response = await request(app)
-			.delete(`/api/posts/${post.id}/comments/${comment.id}`)
+			.delete(`/api/posts/${requestPost.id}/comments/${comment.id}`)
 			.set('Authorization', `Bearer ${token}`);
 		const missingResponse = await request(app)
-			.delete(`/api/posts/${post.id}/comments/999999`)
+			.delete(`/api/posts/${requestPost.id}/comments/999999`)
 			.set('Authorization', `Bearer ${token}`);
 
 		expect(response.status).toBe(404);

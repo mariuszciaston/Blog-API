@@ -9,6 +9,9 @@ import {
 	requireAuthenticatedUser,
 } from '../middleware/authenticate.js';
 
+const dummyPasswordHash =
+	'$2b$12$55leALNtdME9jlrupyyuDOU/1Tp5f38SiuLooDp0uQFxU6iEC8A46';
+
 export const authRouter = Router();
 
 authRouter.post('/login', async (request, response) => {
@@ -35,8 +38,12 @@ authRouter.post('/login', async (request, response) => {
 	const user = await prisma.user.findUnique({
 		where: { email: email.trim() },
 	});
+	const passwordMatches = await bcrypt.compare(
+		password,
+		user?.passwordHash ?? dummyPasswordHash,
+	);
 
-	if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+	if (!user || !passwordMatches) {
 		throw new HttpError(401, 'Invalid email or password.');
 	}
 
@@ -44,7 +51,5 @@ authRouter.post('/login', async (request, response) => {
 });
 
 authRouter.get('/me', authenticate, (request, response) => {
-	const user = requireAuthenticatedUser(request);
-
-	response.json({ email: user.email, id: user.id, name: user.name });
+	response.json(requireAuthenticatedUser(request));
 });

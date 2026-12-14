@@ -13,7 +13,7 @@
   - `client` — React 19, Vite 7, Tailwind 4, React Compiler.
   - `server` — Express 5, Prisma 7, PostgreSQL.
 - Node 24 is pinned by `server/.nvmrc` (v24.22.0). Vitest + Supertest integration tests are configured for the server; no CI.
-- Work-in-progress conversion from the `Express-template-React` scaffold (see git history). The only API route is a health check, `GET /api/health`; `client/src/App.tsx` is demo code; the Prisma schema is not wired into Express yet. Vite proxies `/api` in dev and preview.
+- Work-in-progress conversion from the `Express-template-React` scaffold (see git history). The API exposes `GET /api/health` and JWT auth via `POST /api/auth/login` and `GET /api/auth/me`; `client/src/App.tsx` is demo code. Vite proxies `/api` in dev and preview.
 
 ## Critical setup
 - Install from the repo root with `npm install`; the root lockfile is the one that matters. Ignore the stale nested `client/package-lock.json` and `server/package-lock.json`.
@@ -38,7 +38,7 @@
 ## Known issues / leftovers
 - The client demo (`client/src/App.tsx`) still fetches `/api`, which now returns `404`; the fruits placeholder was replaced by `/api/health`. The client is untouched until the UI milestone.
 - `db:seed` points at missing `src/db/seed.ts` (use `prisma:seed`); `db:reset` calls invalid `service postgresql reset` (use `prisma:reset`); `db:wipe` hardcodes `db_name`.
-- Auth and routing are not implemented; `lucide-react` and `react-router-dom` are declared but unused. Session/Passport packages and the server-workspace environment example were removed.
+- Client-side auth and routing are not implemented; `lucide-react` and `react-router-dom` are declared but unused. Session/Passport packages and the server-workspace environment example were removed.
 
 ## Use git
 Complete the work and verify it first, then ask the user whether to commit the

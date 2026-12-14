@@ -19,6 +19,22 @@ function expectErrorEnvelope(body: unknown): void {
 	expect(typeof envelope.error?.message).toBe('string');
 }
 
+async function loginToken(email: string, password: string): Promise<string> {
+	const response = await request(app)
+		.post('/api/auth/login')
+		.send({ email, password });
+
+	expect(response.status).toBe(200);
+
+	const body = response.body as { token?: unknown };
+
+	if (typeof body.token !== 'string') {
+		throw new Error('Expected a token.');
+	}
+
+	return body.token;
+}
+
 describe('POST /api/auth/login', () => {
 	beforeEach(async () => {
 		await resetDatabase();
@@ -26,21 +42,8 @@ describe('POST /api/auth/login', () => {
 	});
 
 	it('returns a seven-day token for valid credentials', async () => {
-		const response = await request(app)
-			.post('/api/auth/login')
-			.send({ email: alice.email, password: alice.password });
-
-		expect(response.status).toBe(200);
-
-		const body = response.body as { token?: unknown };
-
-		expect(typeof body.token).toBe('string');
-
-		if (typeof body.token !== 'string') {
-			throw new Error('Expected a token.');
-		}
-
-		const payload = jwt.decode(body.token) as JwtPayload;
+		const token = await loginToken(alice.email, alice.password);
+		const payload = jwt.decode(token) as JwtPayload;
 		const user = await prisma.user.findUniqueOrThrow({
 			where: { email: alice.email },
 		});
@@ -83,21 +86,8 @@ describe('GET /api/auth/me', () => {
 		aliceUser = await createUser(alice);
 	});
 
-	async function loginWithAlice(): Promise<string> {
-		const response = await request(app)
-			.post('/api/auth/login')
-			.send({ email: alice.email, password: alice.password });
-		const body = response.body as { token?: unknown };
-
-		if (typeof body.token !== 'string') {
-			throw new Error('Expected a token.');
-		}
-
-		return body.token;
-	}
-
 	it('returns the caller profile without a password hash', async () => {
-		const token = await loginWithAlice();
+		const token = await loginToken(alice.email, alice.password);
 		const response = await request(app)
 			.get('/api/auth/me')
 			.set('Authorization', `Bearer ${token}`);
@@ -143,6 +133,44 @@ describe('GET /api/auth/me', () => {
 		expectErrorEnvelope(response.body);
 	});
 
+	it('rejects a token without an expiry', async () => {
+		const token = jwt.sign({}, env.jwtSecret, {
+			subject: String(aliceUser.id),
+		});
+		const response = await request(app)
+			.get('/api/auth/me')
+			.set('Authorization', `Bearer ${token}`);
+
+		expect(response.status).toBe(401);
+		expectErrorEnvelope(response.body);
+	});
+
+	it('rejects a token that outlives seven days', async () => {
+		const token = jwt.sign({}, env.jwtSecret, {
+			expiresIn: '8d',
+			subject: String(aliceUser.id),
+		});
+		const response = await request(app)
+			.get('/api/auth/me')
+			.set('Authorization', `Bearer ${token}`);
+
+		expect(response.status).toBe(401);
+		expectErrorEnvelope(response.body);
+	});
+
+	it('rejects a token whose subject is not a user identifier', async () => {
+		const token = jwt.sign({}, env.jwtSecret, {
+			expiresIn: '1h',
+			subject: 'not-a-user-id',
+		});
+		const response = await request(app)
+			.get('/api/auth/me')
+			.set('Authorization', `Bearer ${token}`);
+
+		expect(response.status).toBe(401);
+		expectErrorEnvelope(response.body);
+	});
+
 	it('rejects a token signed with a different secret', async () => {
 		const token = jwt.sign({}, 'not-the-configured-secret', {
 			expiresIn: '1h',
@@ -156,7 +184,7 @@ describe('GET /api/auth/me', () => {
 	});
 
 	it('rejects a token whose user no longer exists', async () => {
-		const token = await loginWithAlice();
+		const token = await loginToken(alice.email, alice.password);
 
 		await prisma.user.delete({ where: { id: aliceUser.id } });
 

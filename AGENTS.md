@@ -13,7 +13,7 @@
   - `client` — React 19, Vite 7, Tailwind 4, React Compiler.
   - `server` — Express 5, Prisma 7, PostgreSQL.
 - Node 24 is pinned by `server/.nvmrc` (v24.22.0). Vitest + Supertest integration tests are configured for the server; no CI.
-- Work-in-progress conversion from the `Express-template-React` scaffold (see git history). The API exposes `GET /api/health` and JWT auth via `POST /api/auth/login` and `GET /api/auth/me`; `client/src/App.tsx` is demo code. Vite proxies `/api` in dev and preview.
+- Converted from the `Express-template-React` scaffold (see git history). The Blog API MVP is implemented: health, JWT auth, public reading of published posts, authoring with ownership, and comments (see `docs/knowledge-base/requirements.md`). `client/src/App.tsx` is still demo code. Vite proxies `/api` in dev and preview.
 
 ## Critical setup
 - Install from the repo root with `npm install`; the root lockfile is the one that matters. Ignore the stale nested `client/package-lock.json` and `server/package-lock.json`.
@@ -60,7 +60,7 @@ Examples:
 
 ## References
 - `docs/knowledge-base/README.md` — the project's reference material (The Odin Project: API Basics, API Security, Project: Blog API).
-- `docs/knowledge-base/requirements.md` is the project spec: target Prisma models, route map, JWT auth design, and the prerequisites to fix before adding routes. Consult it before changing models or API routes.
+- `docs/knowledge-base/requirements.md` is the project spec: the Prisma models, route map, JWT auth design, and the resolved decisions. Consult it before changing models or API routes.
 
 ## Agent skills
 

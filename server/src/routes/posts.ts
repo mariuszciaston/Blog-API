@@ -12,6 +12,12 @@ import {
 	requireAuthenticatedUser,
 } from '../middleware/authenticate.js';
 
+function readCommentId(request: Request): number {
+	const { commentId } = request.params;
+
+	return parseId(typeof commentId === 'string' ? commentId : '', 'Comment');
+}
+
 function readPostId(request: Request): number {
 	const { postId } = request.params;
 
@@ -155,6 +161,44 @@ postsRouter.post(
 		});
 
 		response.status(201).json(comment);
+	},
+);
+
+postsRouter.delete(
+	'/:postId/comments/:commentId',
+	authenticate,
+	async (request, response) => {
+		const user = requireAuthenticatedUser(request);
+		const postId = readPostId(request);
+		const commentId = readCommentId(request);
+
+		const post = await prisma.post.findUnique({
+			select: { authorId: true },
+			where: { id: postId },
+		});
+
+		if (!post) {
+			throw new HttpError(404, 'Post not found.');
+		}
+
+		const comment = await prisma.comment.findFirst({
+			select: { authorId: true, id: true },
+			where: { id: commentId, postId },
+		});
+
+		if (!comment) {
+			throw new HttpError(404, 'Comment not found.');
+		}
+
+		// The comment author moderates their own words; the post author moderates
+		// everything under their post.
+		if (comment.authorId !== user.id && post.authorId !== user.id) {
+			throw new HttpError(403, 'You can only delete your own comments.');
+		}
+
+		await prisma.comment.delete({ where: { id: comment.id } });
+
+		response.status(204).end();
 	},
 );
 

@@ -2,19 +2,13 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { app } from '../src/app.js';
-import { createPost, createUser, resetDatabase } from './helpers.js';
-
-const alice = {
-	email: 'alice@example.com',
-	name: 'Alice',
-	password: 'alice-password',
-};
-
-function expectErrorEnvelope(body: unknown): void {
-	const envelope = body as { error?: { message?: unknown } };
-
-	expect(typeof envelope.error?.message).toBe('string');
-}
+import {
+	alice,
+	createPost,
+	createUser,
+	expectErrorEnvelope,
+	resetDatabase,
+} from './helpers.js';
 
 describe('GET /api/posts', () => {
 	let aliceUser: Awaited<ReturnType<typeof createUser>>;

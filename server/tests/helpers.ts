@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import { expect } from 'vitest';
 
 import { prisma } from '../src/lib/prisma.js';
 
@@ -17,15 +18,21 @@ export interface TestUser {
 	password: string;
 }
 
+export const alice = {
+	email: 'alice@example.com',
+	name: 'Alice',
+	password: 'alice-password',
+} satisfies TestUser;
+
 export async function createPost(input: TestPost) {
 	return prisma.post.create({
 		data: {
 			authorId: input.authorId,
 			content: input.content,
+			createdAt: input.createdAt,
 			published: input.published ?? false,
 			title: input.title,
-			...(input.createdAt ? { createdAt: input.createdAt } : {}),
-			...(input.updatedAt ? { updatedAt: input.updatedAt } : {}),
+			updatedAt: input.updatedAt,
 		},
 	});
 }
@@ -38,6 +45,12 @@ export async function createUser(input: TestUser) {
 			passwordHash: await bcrypt.hash(input.password, 4),
 		},
 	});
+}
+
+export function expectErrorEnvelope(body: unknown): void {
+	const envelope = body as { error?: { message?: unknown } };
+
+	expect(typeof envelope.error?.message).toBe('string');
 }
 
 export async function resetDatabase(): Promise<void> {

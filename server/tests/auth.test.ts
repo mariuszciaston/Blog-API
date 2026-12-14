@@ -5,19 +5,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../src/app.js';
 import { env } from '../src/config/env.js';
 import { prisma } from '../src/lib/prisma.js';
-import { createUser, resetDatabase } from './helpers.js';
-
-const alice = {
-	email: 'alice@example.com',
-	name: 'Alice',
-	password: 'alice-password',
-};
-
-function expectErrorEnvelope(body: unknown): void {
-	const envelope = body as { error?: { message?: unknown } };
-
-	expect(typeof envelope.error?.message).toBe('string');
-}
+import {
+	alice,
+	createUser,
+	expectErrorEnvelope,
+	resetDatabase,
+} from './helpers.js';
 
 async function loginToken(email: string, password: string): Promise<string> {
 	const response = await request(app)

@@ -5,6 +5,9 @@
 	"main": "server.js",
 	"scripts": {
 		"test": "vitest run",
+		"author:create": "tsx src/authors/cli.ts create",
+		"author:rename": "tsx src/authors/cli.ts rename",
+		"author:email": "tsx src/authors/cli.ts email",
 		"dev": "tsx --watch src/server.ts",
 		"db:start": "sudo service postgresql start",
 		"db:stop": "sudo service postgresql stop",

@@ -33,3 +33,18 @@ npm run lint --workspaces
 npm test
 npm run build
 ```
+
+## Author accounts
+
+Set `DATABASE_URL` in `server/.env`, apply migrations and generate the Prisma client.
+Run these interactive commands from the repository root.
+
+| Command | Prompts |
+| --- | --- |
+| `npm run author:create -w server` | Display name, email and hidden password |
+| `npm run author:rename -w server` | Current email and new display name |
+| `npm run author:email -w server` | Current email and new email |
+
+Display names may repeat and must contain 1–50 characters after trimming.
+Emails are trimmed, lowercased and unique. Passwords preserve spaces and must
+fit within bcrypt's 72-byte UTF-8 limit.

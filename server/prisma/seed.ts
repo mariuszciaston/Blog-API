@@ -1,40 +1,43 @@
-import { prisma } from "../src/lib/prisma.js";
+import bcrypt from 'bcryptjs';
 
-async function main() {
-  // Create a new user with a post
-  const user = await prisma.user.create({
-    data: {
-      email: "alice@prisma.io",
-      name: "Alice",
-      posts: {
-        create: {
-          content: "This is my first post!",
-          published: true,
-          title: "Hello World",
-        },
-      },
-    },
-    include: {
-      posts: true,
-    },
-  });
-  console.log("Created user:", user);
+import { prisma } from '../src/lib/prisma.js';
 
-  // Fetch all users with their posts
-  const allUsers = await prisma.user.findMany({
-    include: {
-      posts: true,
-    },
-  });
-  console.log("All users:", JSON.stringify(allUsers, null, 2));
+async function seed() {
+	await prisma.$transaction(async (tx) => {
+		await tx.$executeRaw`LOCK TABLE "Author" IN SHARE ROW EXCLUSIVE MODE`;
+		if (await tx.author.findFirst({ select: { id: true } })) return;
+
+		const email = process.env.SEED_AUTHOR_EMAIL?.trim().toLowerCase();
+		const password = process.env.SEED_AUTHOR_PASSWORD;
+		if (!email || !password) {
+			console.error(
+				'SEED_AUTHOR_EMAIL and SEED_AUTHOR_PASSWORD are required to create the first author.',
+			);
+			process.exitCode = 1;
+			return;
+		}
+
+		if (bcrypt.truncates(password)) {
+			console.error('SEED_AUTHOR_PASSWORD must be at most 72 UTF-8 bytes.');
+			process.exitCode = 1;
+			return;
+		}
+
+		await tx.author.create({
+			data: {
+				email,
+				name: 'Mariusz',
+				passwordHash: await bcrypt.hash(password, 12),
+			},
+		});
+	});
 }
 
-main()
-  .then(async () => {
-    await prisma.$disconnect();
-  })
-  .catch(async (e) => {
-    console.error(e);
-    await prisma.$disconnect();
-    process.exit(1);
-  });
+try {
+	await seed();
+} catch {
+	console.error('Failed to seed the first author.');
+	process.exitCode = 1;
+} finally {
+	await prisma.$disconnect();
+}

@@ -1,0 +1,30 @@
+import type { ErrorRequestHandler, Response } from 'express';
+
+import cors from 'cors';
+import express from 'express';
+
+import { getOrigin } from './config.js';
+
+export const app = express();
+
+const origins = [getOrigin('BLOG_ORIGIN'), getOrigin('DASHBOARD_ORIGIN')];
+app.use(cors({ origin: origins }));
+app.use(express.json({ limit: '1mb' }));
+
+function sendError(res: Response, status: number, message: string) {
+	res.status(status).json({ error: { message } });
+}
+
+app.use((_req, res) => {
+	sendError(res, 404, 'Not found');
+});
+
+const handleError: ErrorRequestHandler = (error: { status?: number }, _req, res, _next) => {
+	if (error?.status === 400) return sendError(res, 400, 'Invalid JSON');
+	if (error?.status === 413) return sendError(res, 413, 'Payload too large');
+	if (error?.status === 415) return sendError(res, 415, 'Unsupported encoding');
+
+	sendError(res, 500, 'Internal server error');
+};
+
+app.use(handleError);

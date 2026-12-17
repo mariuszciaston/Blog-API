@@ -1,11 +1,29 @@
+import type { UserConfig } from "vite";
+
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import dotenv from "dotenv";
 import { defineConfig, loadEnv } from "vite";
 
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, "../", "");
-
+function apiProxy(port: number) {
   return {
+    "/api": {
+      changeOrigin: true,
+      target: `http://localhost:${port}`,
+    },
+  };
+}
+
+function readPort(env: NodeJS.ProcessEnv, name: string) {
+  const port = Number(env[name]);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`${name} must be an integer between 1 and 65535`);
+  }
+  return port;
+}
+
+export default defineConfig(({ command, isPreview, mode }) => {
+  const config: UserConfig = {
     envDir: "../",
     plugins: [
       react({
@@ -15,25 +33,29 @@ export default defineConfig(({ mode }) => {
       }),
       tailwindcss(),
     ],
-    preview: {
+  };
+
+  if (command === "build") return config;
+
+  const client = loadEnv(mode, "../", "VITE_");
+  const server = { ...process.env };
+  dotenv.config({ path: "../server/.env", processEnv: server, quiet: true });
+
+  if (isPreview) {
+    config.preview = {
       allowedHosts: true,
       host: "0.0.0.0",
-      port: Number(env.VITE_CLIENT_PROD_PORT) || 4173,
-      proxy: {
-        "/api": {
-          changeOrigin: true,
-          target: `http://localhost:${Number(env.VITE_SERVER_PROD_PORT) || 8081}`,
-        },
-      },
-    },
-    server: {
-      port: Number(env.VITE_CLIENT_DEV_PORT) || 5173,
-      proxy: {
-        "/api": {
-          changeOrigin: true,
-          target: `http://localhost:${Number(env.VITE_SERVER_DEV_PORT) || 8080}`,
-        },
-      },
-    },
-  };
+      port: readPort(client, "VITE_CLIENT_PROD_PORT"),
+      proxy: apiProxy(readPort(server, "SERVER_PROD_PORT")),
+      strictPort: true,
+    };
+  } else {
+    config.server = {
+      port: readPort(client, "VITE_CLIENT_DEV_PORT"),
+      proxy: apiProxy(readPort(server, "SERVER_DEV_PORT")),
+      strictPort: true,
+    };
+  }
+
+  return config;
 });

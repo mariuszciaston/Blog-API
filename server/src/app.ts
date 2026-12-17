@@ -13,7 +13,9 @@ export const app = express();
 const origins = [getOrigin('BLOG_ORIGIN'), getOrigin('DASHBOARD_ORIGIN')];
 app.use(cors({ origin: origins }));
 // Escaped surrogate pairs can take 12 bytes per character in JSON.
-app.post('/api/posts', express.json({ limit: '2mb' }));
+const postJson = express.json({ limit: '2mb' });
+app.post('/api/posts', postJson);
+app.put('/api/posts/:postId', postJson);
 app.use(express.json({ limit: '1mb' }));
 app.use('/api/auth', auth);
 app.use('/api', posts);

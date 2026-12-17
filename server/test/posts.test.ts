@@ -1,48 +1,9 @@
 import request from 'supertest';
-import { afterAll, afterEach, expect, test } from 'vitest';
+import { expect, test } from 'vitest';
 
 import { app } from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
-import { createAuthor } from './auth-helpers.js';
-
-const authors: number[] = [];
-const draft = {
-	content: '  Opening\r\n\nSecond paragraph\n',
-	title: 'First post',
-};
-
-async function signIn(email = 'writer@example.test') {
-	const password = 'password';
-	const { id } = await createAuthor(email, password);
-	authors.push(id);
-	const response = await request(app)
-		.post('/api/auth/login')
-		.send({ email, password })
-		.expect(200);
-	const { token } = (response.body as { data: { token: string } }).data;
-	return { id, token };
-}
-
-afterEach(async () => {
-	await prisma.post.deleteMany({ where: { authorId: { in: authors } } });
-	await prisma.author.deleteMany({ where: { id: { in: authors } } });
-	authors.length = 0;
-});
-
-afterAll(async () => prisma.$disconnect());
-
-async function save(token: string, input = draft) {
-	const response = await request(app)
-		.post('/api/posts')
-		.auth(token, { type: 'bearer' })
-		.send(input)
-		.expect(201);
-	return (
-		response.body as {
-			data: { createdAt: string; id: number; updatedAt: string };
-		}
-	).data;
-}
+import { draft, save, signIn } from './post-helpers.js';
 
 test('saving creates a private draft with the original paragraphs', async () => {
 	const author = await signIn();

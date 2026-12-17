@@ -17,10 +17,14 @@ model Author {
 }
 
 model Post {
-  id        Int     @id @default(autoincrement())
-  title     String
-  content   String?
-  published Boolean @default(false)
-  author    Author  @relation(fields: [authorId], references: [id])
-  authorId  Int
+  id          Int       @id @default(autoincrement())
+  title       String
+  content     String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  publishedAt DateTime?
+  version     Int       @default(1)
+  published   Boolean   @default(false)
+  author      Author    @relation(fields: [authorId], references: [id])
+  authorId    Int
 }

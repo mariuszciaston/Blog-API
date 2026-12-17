@@ -6,13 +6,17 @@ import express from 'express';
 import { auth } from './auth/routes.js';
 import { getOrigin } from './config.js';
 import { ApiError } from './lib/api-error.js';
+import { posts } from './posts/routes.js';
 
 export const app = express();
 
 const origins = [getOrigin('BLOG_ORIGIN'), getOrigin('DASHBOARD_ORIGIN')];
 app.use(cors({ origin: origins }));
+// Escaped surrogate pairs can take 12 bytes per character in JSON.
+app.post('/api/posts', express.json({ limit: '2mb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use('/api/auth', auth);
+app.use('/api', posts);
 
 function sendError(res: Response, status: number, message: string) {
 	res.status(status).json({ error: { message } });

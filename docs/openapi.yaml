@@ -90,8 +90,118 @@ paths:
         '400':
           description: Invalid JSON or unexpected request fields.
           content: *errorContent
-        '401':
+        '401': &unauthorized
           description: Missing, invalid, expired or revoked Bearer token.
+          content: *errorContent
+        '413': *tooLarge
+        '415': *unsupported
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/posts:
+    post:
+      summary: Save a new draft owned by the signed-in author
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [title, content]
+              properties:
+                title: &title
+                  type: string
+                  pattern: '^(?![\s\S]*\u0000)\s*\S'
+                  maxLength: 200
+                content: &content
+                  type: string
+                  description: Plain text with line breaks preserved.
+                  pattern: '^(?![\s\S]*\u0000)\s*\S'
+                  maxLength: 100000
+      responses:
+        '201':
+          description: Private draft with version 1 and no publication date.
+          content: &postContent
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OwnerPost'
+        '400': &invalidPost
+          description: Invalid JSON, invalid or missing fields, or unexpected parameters.
+          content: *errorContent
+        '401': *unauthorized
+        '413':
+          description: Payload exceeds 2 MiB.
+          content: *errorContent
+        '415': *unsupported
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/me/posts:
+    get:
+      summary: List the author's drafts and published posts by most recent update
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The signed-in author's posts, newest changes first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, title, published, updatedAt, version, commentCount]
+                      properties:
+                        id: &id
+                          type: integer
+                          format: int32
+                          minimum: 1
+                        title: *title
+                        published: &published
+                          type: boolean
+                        updatedAt: &timestamp
+                          type: string
+                          format: date-time
+                          description: UTC timestamp.
+                        version: &version
+                          type: integer
+                          minimum: 1
+                        commentCount:
+                          type: integer
+                          minimum: 0
+        '400': *invalidPost
+        '401': *unauthorized
+        '413': *tooLarge
+        '415': *unsupported
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/me/posts/{postId}:
+    get:
+      summary: Reopen an owned post for editing
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema: *id
+      responses:
+        '200':
+          description: Editable draft or published post.
+          content: *postContent
+        '400': *invalidPost
+        '401': *unauthorized
+        '404':
+          description: Post does not exist or belongs to another author.
           content: *errorContent
         '413': *tooLarge
         '415': *unsupported
@@ -112,6 +222,23 @@ components:
       description: Internal server error.
       content: *errorContent
   schemas:
+    OwnerPost:
+      type: object
+      required: [id, authorId, title, content, createdAt, updatedAt, published, publishedAt, version]
+      properties:
+        id: *id
+        authorId: *id
+        title: *title
+        content: *content
+        createdAt: *timestamp
+        updatedAt: *timestamp
+        published: *published
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: First publication time in UTC, or null until first published.
+        version: *version
     Error:
       type: object
       required: [error]

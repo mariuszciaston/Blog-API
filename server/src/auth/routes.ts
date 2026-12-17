@@ -1,16 +1,17 @@
-import type { RequestHandler } from 'express';
+import type { Request } from 'express';
 
 import bcrypt from 'bcryptjs';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
-import { body, validationResult } from 'express-validator';
+import { body } from 'express-validator';
 import jwt from 'jsonwebtoken';
 
 import { ApiError } from '../lib/api-error.js';
 import { prisma } from '../lib/prisma.js';
+import { validate } from '../lib/validate.js';
 
-const secret = process.env.JWT_SECRET;
-if (!secret?.trim()) throw new Error('Missing JWT_SECRET');
+const secret = process.env.JWT_SECRET ?? '';
+if (!secret.trim()) throw new Error('Missing JWT_SECRET');
 const expiresIn = process.env.JWT_EXPIRES_IN ?? '24h';
 if (!/^[1-9]\d{0,8}[smhd]$/.test(expiresIn))
 	throw new Error('Invalid JWT_EXPIRES_IN');
@@ -35,21 +36,6 @@ export const auth = Router();
 // Keep unknown emails on the same bcrypt path as provisioned authors.
 const dummyHash =
 	'$2b$12$fcqwyvPdzYrGf7qWS32bMed4wLYF/7.IP71ERhyT6PtqwcxaZQfuG';
-
-function validate(...allowedFields: string[]): RequestHandler {
-	return (req, _res, next) => {
-		const input: unknown = req.body;
-		const fields = Object.keys(input ?? {});
-		if (
-			fields.some((field) => !allowedFields.includes(field)) ||
-			Object.keys(req.query).length ||
-			!validationResult(req).isEmpty()
-		) {
-			throw new ApiError(400, 'Validation failed');
-		}
-		next();
-	};
-}
 
 auth.post(
 	'/login',
@@ -76,16 +62,7 @@ auth.post(
 	},
 );
 
-function isDatabaseInt(value: unknown, minimum: number): value is number {
-	return (
-		typeof value === 'number' &&
-		Number.isInteger(value) &&
-		value >= minimum &&
-		value <= 2147483647
-	);
-}
-
-auth.get('/me', validate(), async (req, res) => {
+export async function requireAuthor(req: Request) {
 	const token = /^Bearer +([^ ]+)$/i.exec(req.get('Authorization') ?? '')?.[1];
 	const unauthorized = new ApiError(401, 'Unauthorized');
 	if (!token) throw unauthorized;
@@ -117,5 +94,18 @@ auth.get('/me', validate(), async (req, res) => {
 		where: { id, tokenVersion: version },
 	});
 	if (!author) throw unauthorized;
-	res.json({ data: author });
+	return author;
+}
+
+function isDatabaseInt(value: unknown, minimum: number): value is number {
+	return (
+		typeof value === 'number' &&
+		Number.isInteger(value) &&
+		value >= minimum &&
+		value <= 2147483647
+	);
+}
+
+auth.get('/me', validate(), async (req, res) => {
+	res.json({ data: await requireAuthor(req) });
 });

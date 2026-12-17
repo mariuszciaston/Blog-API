@@ -103,6 +103,10 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+      description: >-
+        A password reset immediately invalidates all earlier tokens for that author.
+        Requests using those tokens return 401. Signing out only removes the local
+        token. Other copies remain valid until expiry or a password reset.
   responses:
     InternalError:
       description: Internal server error.

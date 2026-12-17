@@ -8,13 +8,14 @@ import { prisma } from '../lib/prisma.js';
 class InputError extends Error {}
 
 const action = process.argv[2];
+let passwordLine = Infinity;
 let answered = 0;
 const input = createInterface({
 	historySize: 0,
 	input: process.stdin,
 	output: new Writable({
 		write(chunk: Buffer, _encoding, done) {
-			if (action !== 'create' || answered < 2) process.stdout.write(chunk);
+			if (answered < passwordLine) process.stdout.write(chunk);
 			done();
 		},
 	}),
@@ -44,15 +45,20 @@ async function askName() {
 	return name;
 }
 
-async function create() {
-	const name = await askName();
-	const email = await askEmail('Email: ');
+async function askPasswordHash() {
 	const password = await ask('Password: ');
 	process.stdout.write('\n');
 	if (!password || bcrypt.truncates(password))
 		throw new InputError('Password must be 1–72 UTF-8 bytes.');
+	return bcrypt.hash(password, 12);
+}
+
+async function create() {
+	passwordLine = 2;
+	const name = await askName();
+	const email = await askEmail('Email: ');
 	await prisma.author.create({
-		data: { email, name, passwordHash: await bcrypt.hash(password, 12) },
+		data: { email, name, passwordHash: await askPasswordHash() },
 	});
 	console.log('Author created.');
 }
@@ -60,6 +66,17 @@ async function create() {
 try {
 	if (action === 'create') {
 		await create();
+	} else if (action === 'reset-password') {
+		passwordLine = 1;
+		const email = await askEmail('Current email: ');
+		await prisma.author.update({
+			data: {
+				passwordHash: await askPasswordHash(),
+				tokenVersion: { increment: 1 },
+			},
+			where: { email },
+		});
+		console.log('Password reset.');
 	} else if (action === 'rename' || action === 'email') {
 		const email = await askEmail('Current email: ');
 		const data =

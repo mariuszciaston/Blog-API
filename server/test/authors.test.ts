@@ -1,8 +1,11 @@
 import bcrypt from 'bcryptjs';
 import { spawnSync } from 'node:child_process';
-import { afterAll, beforeEach, expect, test } from 'vitest';
+import request from 'supertest';
+import { afterAll, beforeEach, expect, test, vi } from 'vitest';
 
+import { app } from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
+import { createAuthor } from './auth-helpers.js';
 
 const email = 'alex@example.test';
 const password = '  exact password  ';
@@ -116,4 +119,66 @@ test('rejects missing credentials and passwords bcrypt would truncate', async ()
 	expect(author('create', 'Alex', email, '').status).toBe(1);
 	expect(author('create', 'Alex', email, 'ą'.repeat(37)).status).toBe(1);
 	expect(await prisma.author.count()).toBe(0);
+});
+
+function login(email: string, password: string) {
+	return request(app).post('/api/auth/login').send({ email, password });
+}
+
+function profile(token: string) {
+	return request(app)
+		.get('/api/auth/me')
+		.set('Authorization', 'Bearer ' + token);
+}
+
+async function signIn(email: string, password: string) {
+	const response = await login(email, password).expect(200);
+	return (response.body as { data: { token: string } }).data.token;
+}
+
+test('reset replaces the exact password and revokes only this author’s earlier tokens', async () => {
+	const other = 'other@example.test';
+	await createAuthor(email, password, 2);
+	await createAuthor(other, password);
+	const first = await signIn(email, password);
+	// JWT timestamps have second precision.
+	vi.useFakeTimers({ toFake: ['Date'] });
+	vi.setSystemTime(Date.now() + 1000);
+	try {
+		const second = await signIn(email, password);
+		expect(second).not.toBe(first);
+		const unaffected = await signIn(other, password);
+		await profile(first).expect(200);
+		await profile(second).expect(200);
+
+		const replacement = '  new pässword  ';
+		const { output, status } = author(
+			'reset-password',
+			' Alex@Example.TEST ',
+			replacement,
+		);
+		expect(status).toBe(0);
+		expect(output).not.toContain(replacement.trim());
+		expect(output).not.toMatch(/\$2[aby]\$/);
+		await login(email, password).expect(401);
+		await login(email, replacement.trim()).expect(401);
+		await profile(first).expect(401);
+		await profile(second).expect(401);
+		await profile(unaffected).expect(200);
+		await profile(await signIn(email, replacement)).expect(200);
+	} finally {
+		vi.useRealTimers();
+	}
+}, 15000);
+
+test('a rejected reset preserves the password and existing session', async () => {
+	await createAuthor(email, password);
+	const token = await signIn(email, password);
+	const oversized = 'ą'.repeat(37);
+	const { output, status } = author('reset-password', email, oversized);
+	expect(status).toBe(1);
+	expect(output).toContain('1–72 UTF-8 bytes');
+	expect(output).not.toContain(oversized);
+	await login(email, password).expect(200);
+	await profile(token).expect(200);
 });

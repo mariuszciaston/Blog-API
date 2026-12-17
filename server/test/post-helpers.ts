@@ -32,7 +32,7 @@ afterEach(async () => {
 afterAll(async () => prisma.$disconnect());
 
 export async function discussion() {
-	const { token } = await signIn();
+	const { id: authorId, token } = await signIn();
 	const { id } = await save(token);
 	const path = '/api/posts/' + id;
 	const publish = (published: boolean, version: number) =>
@@ -42,7 +42,7 @@ export async function discussion() {
 			.send({ published, version })
 			.expect(200);
 	await publish(true, 1);
-	return { id, path: path + '/comments', publish, token };
+	return { authorId, id, path: path + '/comments', publish, token };
 }
 
 export async function save(token: string, input = draft) {

@@ -357,8 +357,14 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
     post:
-      summary: Submit a guest comment on a published post
-      description: Omit Authorization for guest access. Supplied credentials never create a guest comment.
+      summary: Comment on a published post
+      description: >-
+        Omit Authorization to comment as a guest with an optional authorName.
+        With a Bearer token, send only content. The server uses the verified
+        account and returns 400 if you include authorName.
+      security:
+        - {}
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -373,11 +379,11 @@ paths:
                   description: Plain text with line breaks preserved.
                   pattern: '^(?![\s\S]*\u0000)\s*\S'
                   maxLength: 2000
-                authorName: &guestName
+                authorName:
                   type: string
                   pattern: '^(?![\s\S]*\u0000)\s*\S'
                   maxLength: 50
-                  default: Anonymous
+                  description: Guests only. Unnamed guests appear as Anonymous.
       responses:
         '201':
           description: Created comment.
@@ -391,10 +397,7 @@ paths:
                     $ref: '#/components/schemas/Comment'
         '400': *invalidPost
         '401':
-          description: Supplied credentials are invalid or expired.
-          content: *errorContent
-        '403':
-          description: Signed-in submissions are unavailable on this guest endpoint.
+          description: Supplied credentials are invalid, expired or invalidated by a password reset.
           content: *errorContent
         '404': *hiddenDiscussion
         '413': *tooLarge
@@ -425,7 +428,14 @@ components:
       required: [id, authorName, content, createdAt]
       properties:
         id: *id
-        authorName: *guestName
+        authorName:
+          type: string
+          description: Current author name, guest name or Anonymous for unnamed guests.
+          maxLength: 50
+        badge:
+          type: string
+          description: Post author for the post owner, Author for other signed-in authors. Omitted for guests.
+          enum: [Post author, Author]
         content: *commentText
         createdAt: *timestamp
     PublicPost:

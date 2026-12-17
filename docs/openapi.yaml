@@ -141,6 +141,27 @@ paths:
         '415': *unsupported
         '500':
           $ref: '#/components/responses/InternalError'
+    get:
+      summary: List published posts
+      description: This public route ignores the Authorization header.
+      responses:
+        '200':
+          description: Newest first by first publication time. Drafts are hidden even from their owners.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FeedPost'
+        '400': *invalidPost
+        '413': *tooLarge
+        '415': *unsupported
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/me/posts:
     get:
       summary: List the author's drafts and published posts by most recent update
@@ -236,18 +257,77 @@ paths:
           content: *postContent
         '400': *invalidPost
         '401': *unauthorized
-        '403':
+        '403': &forbiddenPost
           description: Published post belongs to another author.
           content: *errorContent
-        '404':
+        '404': &missingPost
           description: Post is missing or is another author's draft.
           content: *errorContent
-        '409':
+        '409': &conflict
           description: >-
             No changes were saved. Reload a stale post before retrying.
             A post at version 2147483647 cannot be edited further.
           content: *errorContent
         '413': *postTooLarge
+        '415': *unsupported
+        '500':
+          $ref: '#/components/responses/InternalError'
+    get:
+      summary: Read a published article
+      description: This public route ignores the Authorization header.
+      parameters: *postParameters
+      responses:
+        '200':
+          description: Full current article.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Article'
+        '400': *invalidPost
+        '404':
+          description: Post is missing or unpublished, even for its owner.
+          content: *errorContent
+        '413': *tooLarge
+        '415': *unsupported
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/posts/{postId}/publish:
+    patch:
+      summary: Set publication status for an owned post
+      description: >-
+        A visibility change atomically checks and increments the version.
+        First publication sets publishedAt permanently. Unpublishing hides the
+        article and republishing restores its original place in the feed.
+        A matching state with the current version leaves the post unchanged.
+        Stale versions always return 409 for the owner.
+      parameters: *postParameters
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [published, version]
+              properties:
+                published: *published
+                version: *version
+      responses:
+        '200':
+          description: Owned post with its current version.
+          content: *postContent
+        '400': *invalidPost
+        '401': *unauthorized
+        '403': *forbiddenPost
+        '404': *missingPost
+        '409': *conflict
+        '413': *tooLarge
         '415': *unsupported
         '500':
           $ref: '#/components/responses/InternalError'
@@ -266,6 +346,36 @@ components:
       description: Internal server error.
       content: *errorContent
   schemas:
+    PublicPost:
+      type: object
+      required: [id, title, authorName, publishedAt]
+      properties:
+        id: *id
+        title: *title
+        authorName:
+          type: string
+          description: Current display name of the author.
+        publishedAt: *timestamp
+    FeedPost:
+      allOf:
+        - $ref: '#/components/schemas/PublicPost'
+        - type: object
+          required: [excerpt, commentCount]
+          properties:
+            excerpt:
+              type: string
+              description: Opening text of the current article.
+              maxLength: 250
+            commentCount:
+              type: integer
+              minimum: 0
+    Article:
+      allOf:
+        - $ref: '#/components/schemas/PublicPost'
+        - type: object
+          required: [content]
+          properties:
+            content: *content
     OwnerPost:
       type: object
       required: [id, authorId, title, content, createdAt, updatedAt, published, publishedAt, version]

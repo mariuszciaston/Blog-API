@@ -3,13 +3,16 @@ import type { ErrorRequestHandler, Response } from 'express';
 import cors from 'cors';
 import express from 'express';
 
+import { auth } from './auth/routes.js';
 import { getOrigin } from './config.js';
+import { ApiError } from './lib/api-error.js';
 
 export const app = express();
 
 const origins = [getOrigin('BLOG_ORIGIN'), getOrigin('DASHBOARD_ORIGIN')];
 app.use(cors({ origin: origins }));
 app.use(express.json({ limit: '1mb' }));
+app.use('/api/auth', auth);
 
 function sendError(res: Response, status: number, message: string) {
 	res.status(status).json({ error: { message } });
@@ -20,6 +23,7 @@ app.use((_req, res) => {
 });
 
 const handleError: ErrorRequestHandler = (error: { status?: number }, _req, res, _next) => {
+	if (error instanceof ApiError) return sendError(res, error.status, error.message);
 	if (error?.status === 400) return sendError(res, 400, 'Invalid JSON');
 	if (error?.status === 413) return sendError(res, 413, 'Payload too large');
 	if (error?.status === 415) return sendError(res, 415, 'Unsupported encoding');

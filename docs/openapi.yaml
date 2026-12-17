@@ -1,0 +1,120 @@
+openapi: 3.0.3
+info:
+  title: Blog API
+  version: 1.0.0
+paths:
+  /api/auth/login:
+    post:
+      summary: Sign in as an author
+      description: Limited per IP address to 10 attempts per 15 minutes by default.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  pattern: '\S'
+                  description: Trimmed and lowercased before lookup.
+                password:
+                  type: string
+                  format: password
+                  writeOnly: true
+                  description: Exact password including spaces, up to 72 UTF-8 bytes.
+      responses:
+        '200':
+          description: Signed JWT, valid for 24 hours by default.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [token]
+                    properties:
+                      token:
+                        type: string
+        '400':
+          description: Invalid JSON, missing, invalid or unknown fields.
+          content: &errorContent
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Invalid credentials.
+          content: *errorContent
+        '413': &tooLarge
+          description: Payload exceeds 1 MB.
+          content: *errorContent
+        '415': &unsupported
+          description: Unsupported encoding.
+          content: *errorContent
+        '429':
+          description: Login rate limit exceeded.
+          content: *errorContent
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/auth/me:
+    get:
+      summary: Get the signed-in author's current profile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Private author profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [id, name, email]
+                    properties:
+                      id:
+                        type: integer
+                        format: int32
+                      name:
+                        type: string
+                      email:
+                        type: string
+        '400':
+          description: Invalid JSON or unexpected request fields.
+          content: *errorContent
+        '401':
+          description: Missing, invalid, expired or revoked Bearer token.
+          content: *errorContent
+        '413': *tooLarge
+        '415': *unsupported
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    InternalError:
+      description: Internal server error.
+      content: *errorContent
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [message]
+          properties:
+            message:
+              type: string

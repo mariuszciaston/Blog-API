@@ -6,6 +6,7 @@ import { rateLimit } from 'express-rate-limit';
 import { body } from 'express-validator';
 import jwt from 'jsonwebtoken';
 
+import { positiveInteger } from '../config.js';
 import { ApiError } from '../lib/api-error.js';
 import { prisma } from '../lib/prisma.js';
 import { validate } from '../lib/validate.js';
@@ -15,14 +16,6 @@ if (!secret.trim()) throw new Error('Missing JWT_SECRET');
 const expiresIn = process.env.JWT_EXPIRES_IN ?? '24h';
 if (!/^[1-9]\d{0,8}[smhd]$/.test(expiresIn))
 	throw new Error('Invalid JWT_EXPIRES_IN');
-
-function positiveInteger(name: string, fallback: number) {
-	const value = Number(process.env[name] ?? fallback);
-	if (!Number.isInteger(value) || value < 1 || value > 2147483647) {
-		throw new Error(`Invalid ${name}`);
-	}
-	return value;
-}
 
 const loginLimit = rateLimit({
 	handler: (_req, _res, next) =>

@@ -19,3 +19,11 @@ export function getOrigin(name: string) {
 
 	return value;
 }
+
+export function positiveInteger(name: string, fallback: number) {
+	const value = Number(process.env[name] ?? fallback);
+	if (!Number.isInteger(value) || value < 1 || value > 2147483647) {
+		throw new Error(`Invalid ${name}`);
+	}
+	return value;
+}

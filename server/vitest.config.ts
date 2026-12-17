@@ -26,6 +26,8 @@ export default defineConfig({
 	test: {
 		env: {
 			BLOG_ORIGIN: 'http://localhost:5173',
+			COMMENT_RATE_LIMIT_MAX: '100',
+			COMMENT_RATE_LIMIT_WINDOW_MS: '60000',
 			DASHBOARD_ORIGIN: 'http://localhost:5174',
 			DATABASE_URL: testUrl,
 			DOTENV_CONFIG_OVERRIDE: '',

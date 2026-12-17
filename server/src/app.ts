@@ -4,6 +4,7 @@ import cors from 'cors';
 import express from 'express';
 
 import { auth } from './auth/routes.js';
+import { comments } from './comments/routes.js';
 import { getOrigin } from './config.js';
 import { ApiError } from './lib/api-error.js';
 import { posts } from './posts/routes.js';
@@ -19,6 +20,7 @@ app.put('/api/posts/:postId', postJson);
 app.use(express.json({ limit: '1mb' }));
 app.use('/api/auth', auth);
 app.use('/api', posts);
+app.use('/api', comments);
 
 function sendError(res: Response, status: number, message: string) {
 	res.status(status).json({ error: { message } });

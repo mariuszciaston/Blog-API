@@ -27,4 +27,16 @@ model Post {
   published   Boolean   @default(false)
   author      Author    @relation(fields: [authorId], references: [id])
   authorId    Int
+  comments    Comment[]
+}
+
+model Comment {
+  id         Int      @id @default(autoincrement())
+  post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId     Int
+  content    String   @db.VarChar(2000)
+  authorName String?  @db.VarChar(50)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([postId, createdAt, id])
 }

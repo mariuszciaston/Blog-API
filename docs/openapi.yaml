@@ -331,6 +331,79 @@ paths:
         '415': *unsupported
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/posts/{postId}/comments:
+    parameters: *postParameters
+    get:
+      summary: Read a published discussion oldest first
+      responses:
+        '200':
+          description: All comments in chronological order, breaking ties by ascending ID.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Comment'
+        '400': *invalidPost
+        '404': &hiddenDiscussion
+          description: Post is missing or unpublished.
+          content: *errorContent
+        '413': *tooLarge
+        '415': *unsupported
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      summary: Submit a guest comment on a published post
+      description: Omit Authorization for guest access. Supplied credentials never create a guest comment.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [content]
+              properties:
+                content: &commentText
+                  type: string
+                  description: Plain text with line breaks preserved.
+                  pattern: '^(?![\s\S]*\u0000)\s*\S'
+                  maxLength: 2000
+                authorName: &guestName
+                  type: string
+                  pattern: '^(?![\s\S]*\u0000)\s*\S'
+                  maxLength: 50
+                  default: Anonymous
+      responses:
+        '201':
+          description: Created comment.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Comment'
+        '400': *invalidPost
+        '401':
+          description: Supplied credentials are invalid or expired.
+          content: *errorContent
+        '403':
+          description: Signed-in submissions are unavailable on this guest endpoint.
+          content: *errorContent
+        '404': *hiddenDiscussion
+        '413': *tooLarge
+        '415': *unsupported
+        '429':
+          description: Submission limit exceeded across all posts (default 30 attempts per IP per 15 minutes).
+          content: *errorContent
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
   securitySchemes:
     bearerAuth:
@@ -346,6 +419,15 @@ components:
       description: Internal server error.
       content: *errorContent
   schemas:
+    Comment:
+      type: object
+      additionalProperties: false
+      required: [id, authorName, content, createdAt]
+      properties:
+        id: *id
+        authorName: *guestName
+        content: *commentText
+        createdAt: *timestamp
     PublicPost:
       type: object
       required: [id, title, authorName, publishedAt]

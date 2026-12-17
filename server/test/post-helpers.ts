@@ -31,6 +31,20 @@ afterEach(async () => {
 
 afterAll(async () => prisma.$disconnect());
 
+export async function discussion() {
+	const { token } = await signIn();
+	const { id } = await save(token);
+	const path = '/api/posts/' + id;
+	const publish = (published: boolean, version: number) =>
+		request(app)
+			.patch(path + '/publish')
+			.auth(token, { type: 'bearer' })
+			.send({ published, version })
+			.expect(200);
+	await publish(true, 1);
+	return { id, path: path + '/comments', publish, token };
+}
+
 export async function save(token: string, input = draft) {
 	const response = await request(app)
 		.post('/api/posts')

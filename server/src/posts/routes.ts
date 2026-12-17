@@ -1,27 +1,15 @@
 import { Router } from 'express';
-import { body, param } from 'express-validator';
+import { body } from 'express-validator';
 
 import { requireAuthor } from '../auth/routes.js';
 import { ApiError } from '../lib/api-error.js';
 import { prisma } from '../lib/prisma.js';
-import { validate } from '../lib/validate.js';
+import { postId, textField, validate } from '../lib/validate.js';
 
 export const posts = Router();
 
-function textField(field: string, max: number) {
-	return body(field)
-		.isString()
-		.bail()
-		.matches(/\S/)
-		.not()
-		.contains('\0')
-		.custom((value: string) => Array.from(value).length <= max);
-}
-
 const maxInt = 2147483647;
-const postId = param('postId')
-	.matches(/^[1-9]\d*$/)
-	.isInt({ max: maxInt });
+const commentCount = { select: { comments: true } } as const;
 const postFields = [textField('title', 200), textField('content', 100_000)];
 
 posts.post(
@@ -52,6 +40,7 @@ posts.get('/me/posts', validate(), async (req, res) => {
 	const list = await prisma.post.findMany({
 		orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
 		select: {
+			_count: commentCount,
 			id: true,
 			published: true,
 			title: true,
@@ -60,8 +49,12 @@ posts.get('/me/posts', validate(), async (req, res) => {
 		},
 		where: { authorId: author.id },
 	});
-	// No comments can exist until the comment model is introduced.
-	res.json({ data: list.map((post) => ({ ...post, commentCount: 0 })) });
+	res.json({
+		data: list.map(({ _count, ...post }) => ({
+			...post,
+			commentCount: _count.comments,
+		})),
+	});
 });
 
 const versionField = body('version')
@@ -160,13 +153,13 @@ posts.get('/posts/:postId', postId, validate(), async (req, res) => {
 posts.get('/posts', validate(), async (_req, res) => {
 	const list = await prisma.post.findMany({
 		orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
-		select: articleFields,
+		select: { ...articleFields, _count: commentCount },
 		where: { published: true },
 	});
-	const data = list.map(({ author, content, ...post }) => ({
+	const data = list.map(({ _count, author, content, ...post }) => ({
 		...post,
 		authorName: author.name,
-		commentCount: 0,
+		commentCount: _count.comments,
 		excerpt: Array.from(content).slice(0, 250).join(''),
 	}));
 	res.json({ data });

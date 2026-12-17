@@ -8,6 +8,7 @@
 	"version": "1.0.0",
 	"type": "module",
 	"scripts": {
+		"test": "npm test -w server --",
 		"dev": "concurrently -n \"SERVER,CLIENT\" -c \"red,blue\" \"npm run dev -w server\" \"npm run dev -w client\"",
 		"db+dev": "npm run db:start -w server && concurrently -n \"SERVER,CLIENT\" -c \"red,blue\" \"npm run dev -w server\" \"npm run dev -w client\"",
 		"lint:fix": "npm run lint:fix --workspaces",

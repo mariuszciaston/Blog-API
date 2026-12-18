@@ -1,5 +1,18 @@
 # Blog-API
 
+## Frontends
+
+Copy the root and server `.env.example` files to `.env` in their respective
+directories. For existing installs, add both `VITE_DASHBOARD_*` ports to the
+root `.env`. Set the database URL and JWT secret in `server/.env`, apply
+migrations and provision an author.
+
+`npm run dev` starts the API, public blog (http://localhost:5173) and private
+author dashboard (http://localhost:5174). Each app proxies `/api` and requires
+its own sign-in. For local preview, run `npm run build` then `npm start` with
+`BLOG_ORIGIN` and `DASHBOARD_ORIGIN` set to the preview origins
+(http://localhost:4173 and http://localhost:4174 by default).
+
 ## Server integration tests
 
 Use the Node version in `server/.nvmrc` and a local PostgreSQL instance (CI uses 18).
@@ -23,12 +36,13 @@ Each `npm test` validates the target before applying pending Prisma migrations, 
 runs Vitest and Supertest with the same database. No development environment files
 are required. Run a single file with `npm test -- test/app.test.ts`.
 
-Pull requests also run server and client type checks, workspace lint and the production
+Pull requests also run type checks for all workspaces, workspace lint and the production
 build. To reproduce these checks after installation and Prisma generation, run
 
 ```sh
 npm run type-check -w server
 npm exec -w client -- tsc -b
+npm exec -w dashboard -- tsc -b
 npm run lint --workspaces
 npm test
 npm run build

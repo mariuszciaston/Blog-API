@@ -31,6 +31,7 @@ jobs:
       - run: npm run prisma:generate -w server
       - run: npm run type-check -w server
       - run: npm exec -w client -- tsc -b
+      - run: npm exec -w dashboard -- tsc -b
       - run: npm run lint --workspaces
       - name: Apply migrations and run integration tests
         run: npm test

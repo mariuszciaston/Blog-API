@@ -273,6 +273,23 @@ paths:
         '415': *unsupported
         '500':
           $ref: '#/components/responses/InternalError'
+    delete:
+      summary: Permanently delete an owned post and its discussion
+      description: Only the post owner can delete a draft or published post. All associated comments are deleted with it.
+      security:
+        - bearerAuth: []
+      parameters: *postParameters
+      responses:
+        '204':
+          description: Post and comments deleted. No response body.
+        '400': *invalidPost
+        '401': *unauthorized
+        '403': *forbiddenPost
+        '404': *missingPost
+        '413': *tooLarge
+        '415': *unsupported
+        '500':
+          $ref: '#/components/responses/InternalError'
     get:
       summary: Read a published article
       description: This public route ignores the Authorization header.

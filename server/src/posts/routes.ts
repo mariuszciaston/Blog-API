@@ -80,7 +80,7 @@ posts.put(
 	},
 );
 
-async function rejectUpdate(id: number, authorId: number): Promise<never> {
+async function rejectPostWrite(id: number, authorId: number): Promise<never> {
 	const current = await prisma.post.findUnique({
 		select: { authorId: true, published: true },
 		where: { id },
@@ -103,7 +103,7 @@ async function updatePost(
 		data: { ...changes, version: { increment: 1 } },
 		where: { authorId, id, version: { equals: version, lt: maxInt } },
 	});
-	return post ?? rejectUpdate(id, authorId);
+	return post ?? rejectPostWrite(id, authorId);
 }
 
 posts.patch(
@@ -122,7 +122,7 @@ posts.patch(
 		const current = await prisma.post.findUnique({
 			where: { authorId: author.id, id, version },
 		});
-		if (!current) return rejectUpdate(id, author.id);
+		if (!current) return rejectPostWrite(id, author.id);
 		if (current.published === published) return res.json({ data: current });
 		const post = await updatePost(id, author.id, version, {
 			published,
@@ -163,4 +163,14 @@ posts.get('/posts', validate(), async (_req, res) => {
 		excerpt: Array.from(content).slice(0, 250).join(''),
 	}));
 	res.json({ data });
+});
+
+posts.delete('/posts/:postId', postId, validate(), async (req, res) => {
+	const author = await requireAuthor(req);
+	const id = Number(req.params.postId);
+	const { count } = await prisma.post.deleteMany({
+		where: { authorId: author.id, id },
+	});
+	if (!count) return rejectPostWrite(id, author.id);
+	res.status(204).end();
 });

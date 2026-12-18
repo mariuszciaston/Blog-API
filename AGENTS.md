@@ -9,38 +9,38 @@
 - When fixing a pattern, search the repository for other instances and fix them all, or list the remaining ones.
 
 ## Repo shape
-- npm-workspaces monorepo, coordinated from the root with `concurrently`:
-  - `client` — React 19, Vite 7, Tailwind 4, React Compiler.
-  - `server` — Express 5, Prisma 7, PostgreSQL.
-- Node 24 is pinned by `server/.nvmrc` (v24.22.0). No tests or CI are configured.
-- Work-in-progress conversion from the `Express-template-React` scaffold (see git history). The only API route is a placeholder `GET /api` returning fruits; `client/src/App.tsx` is demo code; the Prisma schema is not wired into Express. Vite proxies `/api` in dev and preview.
 
-## Critical setup
-- Install from the repo root with `npm install`. `npm ci` currently fails because the root lock predates the recent package.json changes; `npm install` regenerates it. Ignore the stale nested `client/package-lock.json` and `server/package-lock.json`.
-- Prisma 7: the datasource URL comes from `server/prisma.config.ts` (backed by `server/.env`), not `schema.prisma`. The client is generated to `server/generated/prisma` (gitignored) and uses `@prisma/adapter-pg`. Run `npm run prisma:generate -w server` before server typecheck/lint and after schema changes.
+Run npm commands from the root of this three-workspace monorepo.
 
-## Commands
-- `npm run dev` — Express via `tsx --watch` on :8080 and Vite on :5173.
-- `npm run db+dev` — start local PostgreSQL with `sudo service postgresql start`, then run dev.
-- `npm run build` — Prisma generate, then server `tsc -p tsconfig.build.json` and client `tsc -b && vite build`.
-- `npm run start` — production server + Vite preview; run `build` first.
-- `npm run lint:fix` — both workspaces. There is no root `lint`, `type-check`, `test`, or `format:check`; use `npm run <script> -w server|client`.
-- `npm run type-check -w server`; the client is type-checked by `npm run build -w client`.
-- Prisma: `npm run prisma:<migrate|reset|seed|studio|deploy> -w server`.
-- Root `npm run format` reformats the whole repo, including root files and generated Prisma output; prefer `npm run format -w server|client`.
+- `server/` serves the Express 5 API with Prisma 7 and PostgreSQL. `server/src/app.ts` exports the app for Supertest. Only `server/src/server.ts` starts the listener.
+- `client/` is the public blog for reading published posts and commenting as a guest or signed-in author.
+- `dashboard/` is the private author app for drafting, previewing, editing, publishing, unpublishing, moderating discussions and permanently deleting posts.
+- Both React apps use Vite, Tailwind and React Compiler. `vite.shared.ts` proxies relative `/api` requests in development and preview. Each app stores its own bearer token and requires a separate sign-in.
 
-## Environment / database
-- Vite reads env from the repo-root `.env` (`envDir: "../"`); `.env.example` defines the dev/prod ports.
-- Prisma CLI and `server/lib/prisma.ts` read `server/.env` (`dotenv/config`); put `DATABASE_URL` there. Bootstrap with `cp .env.example .env` and `cp server/.env.example server/.env`.
-- `server/src/server.ts` calls `dotenv.config({ path: "../../.env" })`, which resolves outside the repo when npm runs in `server/`. Port vars from the root `.env` are therefore ignored by the server (defaults :8080 dev / :8081 prod); export them or fix the path.
-- `db:start`, `db:stop`, `db:status` and `db:reset` manage the local PostgreSQL service via sudo. `db:reset` restarts it. `db:wipe` runs `prisma:reset`, which deletes data and reapplies migrations to the configured development database after confirmation.
+## Local setup
 
-## Known template breakage
-- `npm run start -w server` runs `dist/src/server.js`, but the build emits `dist/server.js`; production start fails with `MODULE_NOT_FOUND`.
-- `npm run type-check -w server` fails in `prisma/seed.ts` because NodeNext requires `.js` extensions on relative ESM imports. Server lint also fails because `lib/` is not in `tsconfig.json`'s `include`.
-- `npm run lint -w client` fails because `eslint.config.js` points Tailwind at missing `src/styles/index.css`; the actual stylesheet is `src/index.css`.
-- `tsconfig.build.json` compiles only `src/`. `server/lib` and `server/prisma` are not emitted to `dist`; move Prisma code under `src/` or extend the build config before importing it from Express.
-- Auth/session/passport, lucide-react, and react-router-dom are declared but unused in code; no auth or routing is implemented. `SESSION_SECRET`, `ADMIN_PASSWORD`, and `CLOUDINARY_URL` remain commented placeholders in `server/.env.example`.
+1. Use Node 24 as pinned in `server/.nvmrc` and run `npm ci` with the root lockfile.
+2. Run `npm run prisma:generate -w server` before type checks, lint or running the server, and again after schema changes. The generated client in `server/generated/prisma/` is gitignored.
+3. For local development, copy the root and server `.env.example` files to `.env` in their respective directories if missing. Keep both apps' `VITE_*` ports in the root file. Configure `DATABASE_URL`, `JWT_SECRET`, API ports and both allowed origins in `server/.env`.
+4. Apply migrations to the development database with `npm run prisma:deploy -w server`. For schema changes, create a migration with `npm run prisma:migrate -w server`. `db:reset` restarts the PostgreSQL service. `db:wipe` runs `prisma:reset`, which deletes data and reapplies migrations to the configured development database after confirmation.
+5. Provision an author with `npm run author:create -w server`. See `README.md` for rename, email and password reset commands. Alternatively, `npm run prisma:seed -w server` uses `SEED_AUTHOR_EMAIL` and `SEED_AUTHOR_PASSWORD` only when the Author table is empty.
+
+## Running and verifying changes
+
+- `npm run dev` starts the API (8080), blog (5173) and dashboard (5174). `npm run db+dev` first starts the system PostgreSQL service via sudo.
+- For local preview, set `BLOG_ORIGIN` and `DASHBOARD_ORIGIN` to the preview origins (default `http://localhost:4173` and `http://localhost:4174`). Run `npm run build` then `npm start` for the compiled API (8081) and both Vite previews.
+- Server integration tests use Vitest, Supertest and a dedicated PostgreSQL database. Export `TEST_DATABASE_URL` or configure `server/.env.test` from `server/.env.test.example`. Use `localhost` or `127.0.0.1`, an explicit port, database `blog_test` and no query parameters. Keep it separate from `DATABASE_URL`. Tests need no development env files.
+- `npm test` validates the target and applies migrations before running the suite. Run one file with `npm test -- test/app.test.ts`. For frontend changes, exercise the affected flows in the relevant app.
+- To reproduce pull request CI (`.github/workflows/ci.yml`), follow the checks in `README.md` under Server integration tests. CI uses PostgreSQL 18, type-checks all three workspaces, runs `npm run lint --workspaces`, tests and builds.
+- Scope formatting to changed files. Root `npm run format` rewrites the whole repository.
+
+## API and domain changes
+
+- For the original Odin Project assignment and API lessons, see `docs/knowledge-base/README.md`.
+- Before changing models or routes, consult `docs/knowledge-base/requirements.md`, `GLOSSARY.md` and the relevant decisions in `docs/adr/`. The scaffold description and delivery order are historical. The author app lives in `dashboard/`.
+- Keep feature code in `server/src/auth/`, `authors/`, `posts/` or `comments/` and shared code in `server/src/lib/`. Use the Prisma wrapper in `server/src/lib/prisma.ts` and `.js` extensions for relative NodeNext imports.
+- Keep `docs/openapi.yaml`, server integration tests and both consumers aligned with API changes. Preserve the distinction between public published posts and owner-only `/api/me/posts` reads. Edits and publication changes require the current post version. Permanent post deletion cascades to comments.
+- For backend acceptance, use the production and contract checks in `docs/backend-acceptance.md`. Its status describes the earlier backend milestone.
 
 ## Use git
 Complete the work and verify it first, then ask the user whether to commit the
@@ -59,10 +59,6 @@ Examples:
 - `docs(knowledge-base): add Odin Project API lessons and project spec`
 - `fix(client): correct api proxy target`
 - `chore(deps): bump prisma to 7.2.0`
-
-## References
-- `docs/knowledge-base/README.md` — the project's reference material (The Odin Project: API Basics, API Security, Project: Blog API).
-- `docs/knowledge-base/requirements.md` is the project spec: target Prisma models, route map, JWT auth design, and the prerequisites to fix before adding routes. Consult it before changing models or API routes.
 
 ## Agent skills
 

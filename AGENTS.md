@@ -33,7 +33,7 @@
 - Vite reads env from the repo-root `.env` (`envDir: "../"`); `.env.example` defines the dev/prod ports.
 - Prisma CLI and `server/lib/prisma.ts` read `server/.env` (`dotenv/config`); put `DATABASE_URL` there. Bootstrap with `cp .env.example .env` and `cp server/.env.example server/.env`.
 - `server/src/server.ts` calls `dotenv.config({ path: "../../.env" })`, which resolves outside the repo when npm runs in `server/`. Port vars from the root `.env` are therefore ignored by the server (defaults :8080 dev / :8081 prod); export them or fix the path.
-- Database scripts target a local system PostgreSQL via sudo, not Docker. `db:seed` points at missing `src/db/seed.ts` (use `prisma:seed`); `db:reset` calls invalid `service postgresql reset` (use `prisma:reset`); `db:wipe` hardcodes `db_name`.
+- `db:start`, `db:stop`, `db:status` and `db:reset` manage the local PostgreSQL service via sudo. `db:reset` restarts it. `db:wipe` runs `prisma:reset`, which deletes data and reapplies migrations to the configured development database after confirmation.
 
 ## Known template breakage
 - `npm run start -w server` runs `dist/src/server.js`, but the build emits `dist/server.js`; production start fails with `MODULE_NOT_FOUND`.

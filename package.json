@@ -1,28 +1,28 @@
 {
-	"name": "root",
-	"private": true,
-	"workspaces": [
-		"client",
-		"dashboard",
-		"server"
-	],
-	"version": "1.0.0",
-	"type": "module",
-	"scripts": {
-		"test": "npm test -w server --",
-		"dev": "concurrently -n \"SERVER,CLIENT,DASHBOARD\" -c \"red,blue,green\" \"npm run dev -w server\" \"npm run dev -w client\" \"npm run dev -w dashboard\"",
-		"db+dev": "npm run db:start -w server && npm run dev",
-		"lint:fix": "npm run lint:fix --workspaces",
-		"format": "prettier --write .",
-		"clean": "concurrently -n \"SERVER,CLIENT,DASHBOARD\" -c \"red,blue,green\" \"npm run clean -w server\" \"npm run clean -w client\" \"npm run clean -w dashboard\"",
-		"build": "npm run prisma:generate -w server && concurrently -n \"SERVER,CLIENT,DASHBOARD\" -c \"red,blue,green\" \"npm run build -w server\" \"npm run build -w client\" \"npm run build -w dashboard\"",
-		"start": "concurrently -n \"SERVER,CLIENT,DASHBOARD\" -c \"red,blue,green\" \"npm run start -w server\" \"npm run preview -w client\" \"npm run preview -w dashboard\""
-	},
-	"keywords": [],
-	"author": "Mariusz Ciastoń",
-	"license": "ISC",
-	"description": "",
-	"dependencies": {
-		"concurrently": "^9.2.1"
-	}
+  "name": "root",
+  "private": true,
+  "workspaces": [
+    "client",
+    "dashboard",
+    "server"
+  ],
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "npm test -w server --",
+    "dev": "concurrently -n \"SERVER,CLIENT,DASHBOARD\" -c \"red,blue,green\" \"npm run dev -w server\" \"npm run dev -w client\" \"npm run dev -w dashboard\"",
+    "db+dev": "npm run db:start -w server && npm run dev",
+    "lint:fix": "npm run lint:fix --workspaces",
+    "format": "prettier --write .",
+    "clean": "concurrently -n \"SERVER,CLIENT,DASHBOARD\" -c \"red,blue,green\" \"npm run clean -w server\" \"npm run clean -w client\" \"npm run clean -w dashboard\"",
+    "build": "npm run prisma:generate -w server && concurrently -n \"SERVER,CLIENT,DASHBOARD\" -c \"red,blue,green\" \"npm run build -w server\" \"npm run build -w client\" \"npm run build -w dashboard\"",
+    "start": "concurrently -n \"SERVER,CLIENT,DASHBOARD\" -c \"red,blue,green\" \"npm run start -w server\" \"npm run preview -w client\" \"npm run preview -w dashboard\""
+  },
+  "keywords": [],
+  "author": "Mariusz Ciastoń",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "concurrently": "^9.2.1"
+  }
 }

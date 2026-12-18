@@ -43,6 +43,7 @@ Run npm commands from the root of this three-workspace monorepo.
 - For backend acceptance, use the production and contract checks in `docs/backend-acceptance.md`. Its status describes the earlier backend milestone.
 
 ## Use git
+
 Complete the work and verify it first, then ask the user whether to commit the
 resulting changes. Do not ask about committing before starting the work, and do
 not decide to commit on your own. Commit only after the user explicitly approves.

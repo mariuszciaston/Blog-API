@@ -7,3 +7,7 @@ docs/knowledge-base/03-blog-api-project.md
 package-lock.json
 dist
 server/generated/prisma
+.agents
+.claude
+.github
+docs

@@ -10,6 +10,7 @@ import {
   useRouteError,
 } from "react-router-dom";
 
+import ArticleText, { Byline } from "./ArticleText";
 import Discussion, { type Comment, CommentCount } from "./Discussion";
 import { read } from "./read";
 import { SessionContext, useSession } from "./session";
@@ -30,31 +31,6 @@ interface Post {
   title: string;
 }
 
-async function loadArticle({ params }: LoaderFunctionArgs) {
-  const id = params.postId;
-  if (!id || !/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) {
-    throw new Response(null, { status: 404 });
-  }
-  const path = `/api/posts/${id}`;
-  const [post, comments] = await Promise.all([
-    read<Article>(path),
-    read<Comment[]>(path + "/comments").catch((error: unknown) => {
-      if (error instanceof Response && error.status === 404) throw error;
-      return null;
-    }),
-  ]);
-  return { comments, post };
-}
-
-function loadPosts() {
-  return read<FeedPost[]>("/api/posts");
-}
-
-const date = new Intl.DateTimeFormat("en", {
-  dateStyle: "medium",
-  timeZone: "UTC",
-});
-
 function ArticlePage() {
   const { comments, post } = useLoaderData<typeof loadArticle>();
   return (
@@ -62,11 +38,7 @@ function ArticlePage() {
       <article>
         <title>{post.title + " | Folio"}</title>
         <BackLink />
-        <h1>{post.title}</h1>
-        <Byline post={post} />
-        <p className="mt-8 font-serif text-xl leading-relaxed whitespace-pre-wrap text-stone-800">
-          {post.content}
-        </p>
+        <ArticleText post={post} />
       </article>
       {comments ? (
         <Discussion initialComments={comments} key={post.id} postId={post.id} />
@@ -91,17 +63,6 @@ function BackLink() {
       <ArrowLeft aria-hidden size={18} />
       All posts
     </a>
-  );
-}
-
-function Byline({ post }: { post: Post }) {
-  return (
-    <p className="text-sm text-stone-600">
-      By <strong>{post.authorName}</strong> ·{" "}
-      <time dateTime={post.publishedAt}>
-        {date.format(new Date(post.publishedAt))}
-      </time>
-    </p>
   );
 }
 
@@ -138,6 +99,26 @@ function Feed() {
       ))}
     </>
   );
+}
+
+async function loadArticle({ params }: LoaderFunctionArgs) {
+  const id = params.postId;
+  if (!id || !/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) {
+    throw new Response(null, { status: 404 });
+  }
+  const path = `/api/posts/${id}`;
+  const [post, comments] = await Promise.all([
+    read<Article>(path),
+    read<Comment[]>(path + "/comments").catch((error: unknown) => {
+      if (error instanceof Response && error.status === 404) throw error;
+      return null;
+    }),
+  ]);
+  return { comments, post };
+}
+
+function loadPosts() {
+  return read<FeedPost[]>("/api/posts");
 }
 
 function ReadError() {

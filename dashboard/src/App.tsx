@@ -2,6 +2,7 @@ import { BookOpen } from "lucide-react";
 import { type SubmitEvent, useEffect, useState } from "react";
 
 import { hasStatus, request } from "./api";
+import Editor, { type Editing, type SavedPost } from "./Editor";
 import Posts from "./Posts";
 
 const key = "folio.dashboard.token";
@@ -9,14 +10,37 @@ const expired = "Session expired. Sign in again.";
 
 interface Author {
   expiresAt: number;
+  id: number;
   name: string;
   token: string;
 }
 
 export default function App() {
   const [author, setAuthor] = useState<Author | null>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
   const [checking, setChecking] = useState(() => !!localStorage.getItem(key));
   const [message, setMessage] = useState("");
+
+  const dirty =
+    !!editing &&
+    (editing.title !== (editing.saved?.title ?? "") ||
+      editing.content !== (editing.saved?.content ?? ""));
+
+  useEffect(() => {
+    if (!dirty) return;
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  function discard() {
+    if (dirty && !window.confirm("Discard your unsaved changes?")) return false;
+    setEditing(null);
+    return true;
+  }
 
   function signOut(token: string, reason = "") {
     if (localStorage.getItem(key) === token) localStorage.removeItem(key);
@@ -83,6 +107,21 @@ export default function App() {
     };
   }, [author]);
 
+  function edit(saved?: SavedPost) {
+    if (author && localStorage.getItem(key) === author.token)
+      setEditing({
+        authorId: author.id,
+        content: saved?.content ?? "",
+        saved,
+        title: saved?.title ?? "",
+      });
+  }
+
+  function onExpired() {
+    if (author && localStorage.getItem(key) === author.token)
+      signOut(author.token, expired);
+  }
+
   return (
     <>
       <header>
@@ -93,7 +132,13 @@ export default function App() {
         {author && (
           <>
             <span>{author.name}</span>
-            <button onClick={() => signOut(author.token)}>Sign out</button>
+            <button
+              onClick={() => {
+                if (discard()) signOut(author.token);
+              }}
+            >
+              Sign out
+            </button>
           </>
         )}
       </header>
@@ -101,15 +146,33 @@ export default function App() {
         {checking ? (
           <p role="status">Checking your session…</p>
         ) : author ? (
-          <Posts
-            onExpired={() => {
-              if (localStorage.getItem(key) === author.token)
-                signOut(author.token, expired);
-            }}
-            token={author.token}
-          />
+          editing ? (
+            <Editor
+              author={author}
+              editing={editing}
+              onChange={(next) =>
+                setEditing((current) => (current === editing ? next : current))
+              }
+              onClose={discard}
+              onExpired={onExpired}
+            />
+          ) : (
+            <Posts onEdit={edit} onExpired={onExpired} token={author.token} />
+          )
         ) : (
-          <Login message={message} onLogin={setAuthor} />
+          <Login
+            message={
+              dirty
+                ? "Sign in as the same author to recover your unsaved changes."
+                : message
+            }
+            onLogin={(current) => {
+              if (editing && editing.authorId !== current.id && !discard())
+                return;
+              localStorage.setItem(key, current.token);
+              setAuthor(current);
+            }}
+          />
         )}
       </main>
     </>
@@ -117,13 +180,17 @@ export default function App() {
 }
 
 async function identify(token: string, signal?: AbortSignal) {
-  const { name } = await request<{ name: string }>("/auth/me", token, {
-    signal,
-  });
+  const { id, name } = await request<{ id: number; name: string }>(
+    "/auth/me",
+    token,
+    {
+      signal,
+    },
+  );
   // Only schedule local expiry after the API has verified this JWT.
   const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
   const { exp } = JSON.parse(atob(payload)) as { exp: number };
-  return { expiresAt: exp * 1000, name, token };
+  return { expiresAt: exp * 1000, id, name, token };
 }
 
 function Login({
@@ -151,7 +218,6 @@ function Login({
         },
       );
       const author = await identify(token);
-      localStorage.setItem(key, token);
       onLogin(author);
     } catch (cause) {
       setError(
@@ -159,11 +225,12 @@ function Login({
           ? "Incorrect email or password."
           : "Couldn’t sign in. Please try again.",
       );
+    } finally {
       setBusy(false);
     }
   }
   return (
-    <form onSubmit={submit}>
+    <form className="max-w-md" onSubmit={submit}>
       <h1>Author dashboard</h1>
       <label>
         Email

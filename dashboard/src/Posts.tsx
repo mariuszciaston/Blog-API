@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 
+import type { SavedPost } from "./Editor";
+
 import { hasStatus, request } from "./api";
 
 interface Post {
@@ -18,16 +20,21 @@ const date = new Intl.DateTimeFormat("en", {
 });
 
 export default function Posts({
+  onEdit,
   onExpired,
   token,
 }: {
+  onEdit: (post?: SavedPost) => void;
   onExpired: () => void;
   token: string;
 }) {
   const [filter, setFilter] = useState<(typeof filters)[number]>("All posts");
   const [posts, setPosts] = useState<null | Post[]>(null);
   const [error, setError] = useState("");
-  const [saving, setSaving] = useState<null | number>(null);
+  const [pending, setPending] = useState<null | {
+    action: "edit" | "visibility";
+    id: number;
+  }>(null);
   const [revision, setRevision] = useState(0);
   const expired = useEffectEvent(onExpired);
   useEffect(() => {
@@ -52,13 +59,25 @@ export default function Posts({
     setRevision((current) => current + 1);
   }
 
+  async function openPost(id: number) {
+    setPending({ action: "edit", id });
+    try {
+      onEdit(await request<SavedPost>(`/me/posts/${id}`, token));
+    } catch (cause) {
+      if (hasStatus(cause, 401)) onExpired();
+      else setError("Couldn’t open this post.");
+    } finally {
+      setPending(null);
+    }
+  }
+
   async function changeVisibility(post: Post) {
     const action = post.published ? "Unpublish" : "Publish";
     const consequence = post.published
       ? "Readers will no longer see the post or its discussion."
       : "Anyone can read the post and join the discussion.";
     if (!window.confirm(`${action} “${post.title}”?\n\n${consequence}`)) return;
-    setSaving(post.id);
+    setPending({ action: "visibility", id: post.id });
     try {
       await request(`/posts/${post.id}/publish`, token, {
         body: JSON.stringify({
@@ -77,7 +96,7 @@ export default function Posts({
             : "Couldn’t change visibility. Reload to check the current status.",
         );
     } finally {
-      setSaving(null);
+      setPending(null);
     }
   }
 
@@ -87,7 +106,12 @@ export default function Posts({
   );
   return (
     <>
-      <h1>My posts</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1>My posts</h1>
+        <button disabled={pending !== null} onClick={() => onEdit()}>
+          New post
+        </button>
+      </div>
       <div aria-label="Filter posts" role="group">
         {filters.map((label) => (
           <button
@@ -129,16 +153,27 @@ export default function Posts({
                 </span>
               </footer>
             </div>
-            <button
-              disabled={saving !== null}
-              onClick={() => changeVisibility(post)}
-            >
-              {saving === post.id
-                ? "Saving…"
-                : post.published
-                  ? "Unpublish"
-                  : "Publish"}
-            </button>
+            <div className="flex shrink-0 gap-2">
+              <button
+                aria-label={`Edit ${post.title}`}
+                disabled={pending !== null}
+                onClick={() => openPost(post.id)}
+              >
+                {pending?.id === post.id && pending.action === "edit"
+                  ? "Opening…"
+                  : "Edit"}
+              </button>
+              <button
+                disabled={pending !== null}
+                onClick={() => changeVisibility(post)}
+              >
+                {pending?.id === post.id && pending.action === "visibility"
+                  ? "Saving…"
+                  : post.published
+                    ? "Unpublish"
+                    : "Publish"}
+              </button>
+            </div>
           </article>
         ))
       )}

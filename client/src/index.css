@@ -1,1 +1,14 @@
 @import "tailwindcss";
+
+body {
+  @apply bg-stone-50 text-emerald-950;
+}
+
+h1 {
+  @apply mb-7 font-serif text-4xl font-semibold tracking-tight sm:text-5xl;
+}
+
+a:hover,
+a:focus-visible {
+  @apply text-orange-800 underline underline-offset-4;
+}

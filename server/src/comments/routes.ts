@@ -35,6 +35,7 @@ function display(
 	if (!author) return { ...comment, authorName: authorName ?? 'Anonymous' };
 	return {
 		...comment,
+		authorId: author.id,
 		authorName: author.name,
 		badge: author.id === postAuthorId ? 'Post author' : 'Author',
 	};

@@ -108,14 +108,14 @@ test('unpublishing closes the discussion and preserves its comments and owner co
 	}
 });
 
-test('only signed-in commenters get badges even when all names match', async () => {
-	const { path, token } = await discussion();
+test('only signed-in commenters get author IDs and badges even when all names match', async () => {
+	const { authorId, path, token } = await discussion();
 	const other = await signIn('other@example.test');
 	const comments = [];
-	for (const [credential, badge] of [
-		[token, 'Post author'],
-		[other.token, 'Author'],
-		[undefined, undefined],
+	for (const [credential, badge, id] of [
+		[token, 'Post author', authorId],
+		[other.token, 'Author', other.id],
+		[undefined, undefined, undefined],
 	] as const) {
 		const submit = request(app).post(path);
 		if (credential) submit.auth(credential, { type: 'bearer' });
@@ -125,7 +125,7 @@ test('only signed-in commenters get badges even when all names match', async () 
 		const data = readComment(response);
 		expect(data).toStrictEqual({
 			authorName: 'Author',
-			...(badge && { badge }),
+			...(badge && { authorId: id, badge }),
 			content: 'Hi',
 			createdAt: new Date(data.createdAt).toISOString(),
 			id: data.id,

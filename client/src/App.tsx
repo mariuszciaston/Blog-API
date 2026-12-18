@@ -1,6 +1,7 @@
 import type { LoaderFunctionArgs } from "react-router-dom";
 
 import { ArrowLeft, ArrowUpRight, BookOpen, MessageCircle } from "lucide-react";
+import { type SubmitEvent, use, useState } from "react";
 import {
   createBrowserRouter,
   isRouteErrorResponse,
@@ -11,6 +12,7 @@ import {
 
 import Discussion, { type Comment, CommentCount } from "./Discussion";
 import { read } from "./read";
+import { SessionContext, useSession } from "./session";
 
 interface Article extends Post {
   content: string;
@@ -168,14 +170,129 @@ const router = createBrowserRouter([
 ]);
 
 export default function App() {
+  const session = useSession();
   return (
-    <div className="mx-auto max-w-3xl px-5 sm:px-8">
-      <header className="flex items-center gap-2 border-b border-stone-300 py-6 font-serif text-3xl font-bold">
-        <BookOpen aria-hidden className="text-orange-800" /> Folio
-      </header>
-      <main className="py-10 wrap-anywhere sm:py-14">
-        <RouterProvider router={router} />
-      </main>
-    </div>
+    <SessionContext value={session}>
+      <div className="mx-auto max-w-3xl px-5 sm:px-8">
+        <header className="flex items-center gap-2 border-b border-stone-300 py-6 font-serif text-3xl font-bold">
+          <BookOpen aria-hidden className="text-orange-800" /> Folio
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 font-sans text-sm font-medium wrap-anywhere text-orange-800">
+            <Account />
+          </div>
+        </header>
+        <main className="py-10 wrap-anywhere sm:py-14">
+          <RouterProvider router={router} />
+        </main>
+      </div>
+    </SessionContext>
+  );
+}
+
+function Account() {
+  const { dialog, session, showLogin, signIn, signOut } = use(SessionContext)!;
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState<AbortController | null>(null);
+
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    setError("");
+    const controller = new AbortController();
+    setPending(controller);
+    try {
+      await signIn(new FormData(event.currentTarget), controller.signal);
+    } catch (reason) {
+      if (controller.signal.aborted) return;
+      const status = reason instanceof Response && reason.status;
+      setError(
+        status === 401
+          ? "Incorrect email or password."
+          : status === 429
+            ? "Too many attempts. Please wait before trying again."
+            : "Couldn’t sign in. Please try again.",
+      );
+    } finally {
+      setPending(null);
+    }
+  }
+
+  if (session === "checking")
+    return <span role="status">Checking sign-in…</span>;
+  if (session && session !== "expired") {
+    return (
+      <>
+        {session.name}{" "}
+        <button className="cursor-pointer py-2 underline" onClick={signOut}>
+          Sign out
+        </button>
+      </>
+    );
+  }
+  return (
+    <>
+      <button className="cursor-pointer py-2 underline" onClick={showLogin}>
+        Author sign in
+      </button>
+      {session === "expired" && (
+        <button className="cursor-pointer py-2 underline" onClick={signOut}>
+          Continue as guest
+        </button>
+      )}
+      <dialog
+        aria-labelledby="login-title"
+        className="m-auto w-96 rounded-xl p-6 text-emerald-950 backdrop:bg-black/40"
+        onClose={() => {
+          pending?.abort();
+          setError("");
+          dialog.current?.querySelector("form")?.reset();
+        }}
+        ref={dialog}
+      >
+        <form className="space-y-4 text-left text-base" onSubmit={submit}>
+          <h2 className="font-serif text-2xl font-semibold" id="login-title">
+            Author sign in
+          </h2>
+          <label className="block">
+            Email
+            <input
+              autoComplete="username"
+              className="mt-1 block w-full rounded-md border p-2"
+              name="email"
+              required
+              type="email"
+            />
+          </label>
+          <label className="block">
+            Password
+            <input
+              autoComplete="current-password"
+              className="mt-1 block w-full rounded-md border p-2"
+              name="password"
+              required
+              type="password"
+            />
+          </label>
+          {error && (
+            <p className="text-red-800" role="alert">
+              {error}
+            </p>
+          )}
+          <button
+            className="cursor-pointer rounded-md bg-orange-800 px-5 py-3 text-white"
+            disabled={!!pending}
+            type="submit"
+          >
+            {pending ? "Signing in…" : "Sign in"}
+          </button>
+          <button
+            className="ml-4 cursor-pointer underline"
+            onClick={() => dialog.current?.close()}
+            type="button"
+          >
+            Cancel
+          </button>
+        </form>
+      </dialog>
+    </>
   );
 }

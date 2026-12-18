@@ -493,6 +493,7 @@ components:
       required: [id, authorName, content, createdAt]
       properties:
         id: *id
+        authorId: *id
         authorName:
           type: string
           description: Current author name, guest name or Anonymous for unnamed guests.

@@ -84,3 +84,23 @@ test('denied deletion preserves the discussion and hides drafts from other autho
 		.auth(token, { type: 'bearer' })
 		.expect(200, discussionBody);
 });
+
+test('a new comment after confirmation prevents permanent deletion', async () => {
+	const { id, path, token } = await discussion();
+	const post = '/api/posts/' + id;
+	const comment = await request(app)
+		.post(path)
+		.send({ content: 'New arrival' })
+		.expect(201);
+	const remove = (count: string) =>
+		request(app)
+			.delete(post)
+			.auth(token, { type: 'bearer' })
+			.set('Expected-Comment-Count', count);
+
+	await remove('0').expect(409);
+	await request(app)
+		.get(path)
+		.expect(200, { data: [(comment.body as { data: unknown }).data] });
+	await remove('1').expect(204);
+});

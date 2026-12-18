@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { body } from 'express-validator';
+import { body, header } from 'express-validator';
 
 import { requireAuthor } from '../auth/routes.js';
 import { ApiError } from '../lib/api-error.js';
@@ -165,12 +165,29 @@ posts.get('/posts', validate(), async (_req, res) => {
 	res.json({ data });
 });
 
-posts.delete('/posts/:postId', postId, validate(), async (req, res) => {
-	const author = await requireAuthor(req);
-	const id = Number(req.params.postId);
-	const { count } = await prisma.post.deleteMany({
-		where: { authorId: author.id, id },
-	});
-	if (!count) return rejectPostWrite(id, author.id);
-	res.status(204).end();
-});
+posts.delete(
+	'/posts/:postId',
+	postId,
+	header('Expected-Comment-Count').optional().isInt({ max: maxInt, min: 0 }),
+	validate(),
+	async (req, res) => {
+		const author = await requireAuthor(req);
+		const id = Number(req.params.postId);
+		const expected = req.get('Expected-Comment-Count');
+		const { count } = await prisma.$transaction(async (tx) => {
+			if (expected !== undefined) {
+				// Comment writes hold FOR SHARE on this post until they commit.
+				const owned = await tx.$queryRaw<
+					{ id: number }[]
+				>`SELECT id FROM "Post" WHERE id = ${id} AND "authorId" = ${author.id} FOR UPDATE`;
+				if (!owned.length) return { count: 0 };
+				const actual = await tx.comment.count({ where: { postId: id } });
+				if (actual !== Number(expected))
+					throw new ApiError(409, 'Comment count changed');
+			}
+			return tx.post.deleteMany({ where: { authorId: author.id, id } });
+		});
+		if (!count) return rejectPostWrite(id, author.id);
+		res.status(204).end();
+	},
+);

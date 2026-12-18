@@ -47,7 +47,7 @@ form button,
   @apply bg-emerald-900 text-white hover:bg-emerald-800;
 }
 main > article {
-  @apply flex flex-col items-start gap-4 border-t border-stone-300 py-6 sm:flex-row sm:items-center sm:justify-between;
+  @apply grid grid-cols-1 items-start gap-4 border-t border-stone-300 py-6 sm:grid-cols-[1fr_auto] sm:items-center;
 }
 article div {
   @apply min-w-0;

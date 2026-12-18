@@ -278,7 +278,15 @@ paths:
       description: Only the post owner can delete a draft or published post. All associated comments are deleted with it.
       security:
         - bearerAuth: []
-      parameters: *postParameters
+      parameters:
+        - *postIdParameter
+        - name: Expected-Comment-Count
+          in: header
+          description: If supplied, delete only if the discussion still has this many comments.
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 2147483647
       responses:
         '204':
           description: Post and comments deleted. No response body.
@@ -286,6 +294,9 @@ paths:
         '401': *unauthorized
         '403': *forbiddenPost
         '404': *missingPost
+        '409':
+          description: The comment count changed. Review it before confirming deletion again.
+          content: *errorContent
         '413': *tooLarge
         '415': *unsupported
         '500':

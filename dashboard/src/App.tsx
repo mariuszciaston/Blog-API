@@ -157,7 +157,15 @@ export default function App() {
               onExpired={onExpired}
             />
           ) : (
-            <Posts onEdit={edit} onExpired={onExpired} token={author.token} />
+            <Posts
+              isCurrent={() =>
+                localStorage.getItem(key) === author.token &&
+                Date.now() < author.expiresAt
+              }
+              onEdit={edit}
+              onExpired={onExpired}
+              token={author.token}
+            />
           )
         ) : (
           <Login

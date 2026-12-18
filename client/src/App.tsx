@@ -36,7 +36,10 @@ async function loadArticle({ params }: LoaderFunctionArgs) {
   const path = `/api/posts/${id}`;
   const [post, comments] = await Promise.all([
     read<Article>(path),
-    read<Comment[]>(path + "/comments"),
+    read<Comment[]>(path + "/comments").catch((error: unknown) => {
+      if (error instanceof Response && error.status === 404) throw error;
+      return null;
+    }),
   ]);
   return { comments, post };
 }
@@ -63,7 +66,16 @@ function ArticlePage() {
           {post.content}
         </p>
       </article>
-      <Discussion initialComments={comments} key={post.id} postId={post.id} />
+      {comments ? (
+        <Discussion initialComments={comments} key={post.id} postId={post.id} />
+      ) : (
+        <p className="mt-12 border-t border-stone-300 pt-8" role="alert">
+          Couldn’t load the discussion.{" "}
+          <a className="underline" href={window.location.href}>
+            Retry
+          </a>
+        </p>
+      )}
     </>
   );
 }

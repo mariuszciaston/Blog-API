@@ -86,6 +86,7 @@ function GuestForm({
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
     const authorName = String(fields.get("authorName")).trim();
@@ -165,8 +166,8 @@ function GuestForm({
         comment after posting.
       </p>
       <button
-        className="cursor-pointer rounded-md bg-orange-800 px-5 py-3 font-medium text-white hover:bg-orange-900 disabled:opacity-60"
-        disabled={pending}
+        aria-disabled={pending}
+        className="cursor-pointer rounded-md bg-orange-800 px-5 py-3 font-medium text-white hover:bg-orange-900 aria-disabled:opacity-60"
         type="submit"
       >
         {pending ? "Posting…" : "Post comment"}

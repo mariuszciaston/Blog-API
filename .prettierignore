@@ -3,3 +3,7 @@
 docs/knowledge-base/01-api-basics.md
 docs/knowledge-base/02-api-security.md
 docs/knowledge-base/03-blog-api-project.md
+
+package-lock.json
+dist
+server/generated/prisma

@@ -9,6 +9,12 @@
 		"esModuleInterop": true,
 		"allowSyntheticDefaultImports": true
 	},
-	"include": ["src/**/*.ts", "prisma.config.ts", "prisma/**/*.ts", "test/**/*.ts", "vitest.config.ts"],
+	"include": [
+		"src/**/*.ts",
+		"prisma.config.ts",
+		"prisma/**/*.ts",
+		"test/**/*.ts",
+		"vitest.config.ts"
+	],
 	"exclude": ["dist"]
 }

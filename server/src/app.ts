@@ -35,7 +35,12 @@ app.use((_req, res) => {
 	sendError(res, 404, 'Not found');
 });
 
-const handleError: ErrorRequestHandler = (error: { status?: number }, _req, res, _next) => {
+const handleError: ErrorRequestHandler = (
+	error: { status?: number },
+	_req,
+	res,
+	_next,
+) => {
 	if (error instanceof ApiError)
 		return sendError(res, error.status, error.message, error.fields);
 	if (error?.status === 400) return sendError(res, 400, 'Invalid JSON');

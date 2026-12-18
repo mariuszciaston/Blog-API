@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { afterAll, afterEach } from 'vitest';
+import { afterAll, afterEach, expect } from 'vitest';
 
 import { app } from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
@@ -10,6 +10,10 @@ export const draft = {
 	content: '  Opening\r\n\nSecond paragraph\n',
 	title: 'First post',
 };
+
+export function expectValidationError({ body }: request.Response) {
+	expect(body).toMatchObject({ error: { message: 'Validation failed' } });
+}
 
 export async function signIn(email = 'writer@example.test') {
 	const password = 'password';

@@ -22,8 +22,13 @@ app.use('/api/auth', auth);
 app.use('/api', posts);
 app.use('/api', comments);
 
-function sendError(res: Response, status: number, message: string) {
-	res.status(status).json({ error: { message } });
+function sendError(
+	res: Response,
+	status: number,
+	message: string,
+	fields?: Record<string, string>,
+) {
+	res.status(status).json({ error: { fields, message } });
 }
 
 app.use((_req, res) => {
@@ -31,7 +36,8 @@ app.use((_req, res) => {
 });
 
 const handleError: ErrorRequestHandler = (error: { status?: number }, _req, res, _next) => {
-	if (error instanceof ApiError) return sendError(res, error.status, error.message);
+	if (error instanceof ApiError)
+		return sendError(res, error.status, error.message, error.fields);
 	if (error?.status === 400) return sendError(res, 400, 'Invalid JSON');
 	if (error?.status === 413) return sendError(res, 413, 'Payload too large');
 	if (error?.status === 415) return sendError(res, 415, 'Unsupported encoding');

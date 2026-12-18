@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 
 import { app } from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
-import { draft, save, signIn } from './post-helpers.js';
+import { draft, expectValidationError, save, signIn } from './post-helpers.js';
 
 test('saving creates a private draft with the original paragraphs', async () => {
 	const author = await signIn();
@@ -110,7 +110,8 @@ test('invalid input and server-managed fields never create drafts', async () => 
 			.post('/api/posts')
 			.auth(token, { type: 'bearer' })
 			.send({ ...draft, ...fields })
-			.expect(400, { error: { message: 'Validation failed' } });
+			.expect(400)
+			.expect(expectValidationError);
 	}
 	await request(app)
 		.get('/api/me/posts')

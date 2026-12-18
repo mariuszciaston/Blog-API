@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 
 import { app } from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
-import { draft, save, signIn } from './post-helpers.js';
+import { draft, expectValidationError, save, signIn } from './post-helpers.js';
 
 function editPost(id: number, token: string) {
 	return request(app)
@@ -60,7 +60,8 @@ test('invalid edits leave the original draft and version intact', async () => {
 	]) {
 		await editPost(post.id, token)
 			.send({ ...edit, ...fields })
-			.expect(400, { error: { message: 'Validation failed' } });
+			.expect(400)
+			.expect(expectValidationError);
 	}
 	await request(app)
 		.put('/api/posts/' + post.id + 'x')

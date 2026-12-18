@@ -62,7 +62,12 @@ test('rejects invalid and unknown login fields without echoing input', async () 
 		await request(app)
 			.post('/api/auth/login')
 			.send(input)
-			.expect(400, { error: { message: 'Validation failed' } });
+			.expect(400, {
+				error: {
+					...('id' in input ? {} : { fields: { password: 'Invalid value' } }),
+					message: 'Validation failed',
+				},
+			});
 	}
 });
 

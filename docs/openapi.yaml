@@ -51,7 +51,7 @@ paths:
           description: Invalid credentials.
           content: *errorContent
         '413': &tooLarge
-          description: Payload exceeds 1 MB.
+          description: Payload exceeds 1 MiB.
           content: *errorContent
         '415': &unsupported
           description: Unsupported encoding.
@@ -560,3 +560,10 @@ components:
           properties:
             message:
               type: string
+            fields:
+              type: object
+              description: Optional validation messages keyed by request field or path parameter.
+              additionalProperties:
+                type: string
+              example:
+                title: Expected nonblank text up to 200 characters

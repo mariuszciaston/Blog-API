@@ -8,6 +8,7 @@ import { positiveInteger } from '../config.js';
 import { ApiError } from '../lib/api-error.js';
 import { prisma } from '../lib/prisma.js';
 import {
+	commentId,
 	textField,
 	validate,
 	postId as validatePostId,
@@ -39,7 +40,7 @@ function display(
 	};
 }
 
-comments.get(path, validatePostId, validate(), async (req, res) => {
+async function listComments(where: Prisma.PostWhereUniqueInput) {
 	const post = await prisma.post.findUnique({
 		select: {
 			authorId: true,
@@ -48,13 +49,36 @@ comments.get(path, validatePostId, validate(), async (req, res) => {
 				select: fields,
 			},
 		},
-		where: { id: Number(req.params.postId), published: true },
+		where,
 	});
 	if (!post) throw new ApiError(404, 'Not found');
-	res.json({
-		data: post.comments.map((comment) => display(comment, post.authorId)),
+	return post.comments.map((comment) => display(comment, post.authorId));
+}
+
+comments.get(path, validatePostId, validate(), async (req, res) => {
+	const data = await listComments({
+		id: Number(req.params.postId),
+		published: true,
 	});
+	res.json({ data });
 });
+
+comments.get('/me' + path, validatePostId, validate(), async (req, res) => {
+	const author = await requireAuthor(req);
+	const data = await listComments({
+		authorId: author.id,
+		id: Number(req.params.postId),
+	});
+	res.json({ data });
+});
+
+// Keep publication status stable until the comment write commits.
+async function lockPost(tx: Prisma.TransactionClient, postId: number) {
+	const [post] = await tx.$queryRaw<
+		{ authorId: number; published: boolean }[]
+	>`SELECT "authorId", published FROM "Post" WHERE id = ${postId} FOR SHARE`;
+	return post;
+}
 
 const submissionLimit = rateLimit({
 	handler: (_req, _res, next) =>
@@ -81,11 +105,8 @@ comments.post(
 			throw new ApiError(400, 'Validation failed');
 		const postId = Number(req.params.postId);
 		const data = await prisma.$transaction(async (tx) => {
-			// Hold publication status stable until the comment is saved.
-			const [post] = await tx.$queryRaw<
-				{ authorId: number }[]
-			>`SELECT "authorId" FROM "Post" WHERE id = ${postId} AND published FOR SHARE`;
-			if (!post) throw new ApiError(404, 'Not found');
+			const post = await lockPost(tx, postId);
+			if (!post?.published) throw new ApiError(404, 'Not found');
 			const comment = await tx.comment.create({
 				data: { authorId: author?.id, authorName, content, postId },
 				select: fields,
@@ -93,5 +114,32 @@ comments.post(
 			return display(comment, post.authorId);
 		});
 		res.status(201).json({ data });
+	},
+);
+
+comments.delete(
+	path + '/:commentId',
+	validatePostId,
+	commentId,
+	validate(),
+	async (req, res) => {
+		const author = await requireAuthor(req);
+		const postId = Number(req.params.postId);
+		const id = Number(req.params.commentId);
+		await prisma.$transaction(async (tx) => {
+			const post = await lockPost(tx, postId);
+			if (!post || (!post.published && post.authorId !== author.id))
+				throw new ApiError(404, 'Not found');
+			const comment = await tx.comment.findUnique({
+				select: { authorId: true },
+				where: { id, postId },
+			});
+			if (!comment) throw new ApiError(404, 'Not found');
+			if (post.authorId !== author.id && comment.authorId !== author.id)
+				throw new ApiError(403, 'Forbidden');
+			const { count } = await tx.comment.deleteMany({ where: { id, postId } });
+			if (!count) throw new ApiError(404, 'Not found');
+		});
+		res.status(204).end();
 	},
 );

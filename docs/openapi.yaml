@@ -212,7 +212,8 @@ paths:
       security:
         - bearerAuth: []
       parameters: &postParameters
-        - name: postId
+        - &postIdParameter
+          name: postId
           in: path
           required: true
           schema: *id
@@ -336,7 +337,7 @@ paths:
     get:
       summary: Read a published discussion oldest first
       responses:
-        '200':
+        '200': &discussion
           description: All comments in chronological order, breaking ties by ascending ID.
           content:
             application/json:
@@ -405,6 +406,53 @@ paths:
         '429':
           description: Submission limit exceeded across all posts (default 30 attempts per IP per 15 minutes).
           content: *errorContent
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/me/posts/{postId}/comments:
+    parameters: *postParameters
+    get:
+      summary: Read the signed-in author's discussion on a draft or published post
+      security:
+        - bearerAuth: []
+      responses:
+        '200': *discussion
+        '400': *invalidPost
+        '401': *unauthorized
+        '404':
+          description: Post does not exist or belongs to another author.
+          content: *errorContent
+        '413': *tooLarge
+        '415': *unsupported
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/posts/{postId}/comments/{commentId}:
+    delete:
+      summary: Delete a comment from its post
+      description: >-
+        The post owner can delete any comment in either publication state.
+        Signed-in commenters can delete their own authenticated comments
+        while the post is published. A guest name never grants permission.
+      security:
+        - bearerAuth: []
+      parameters:
+        - *postIdParameter
+        - name: commentId
+          in: path
+          required: true
+          schema: *id
+      responses:
+        '204':
+          description: Comment deleted. No response body.
+        '400': *invalidPost
+        '401': *unauthorized
+        '403':
+          description: The published comment belongs to someone else and the requester does not own the post.
+          content: *errorContent
+        '404':
+          description: Post or comment missing, post hidden from requester, or comment belongs to a different post.
+          content: *errorContent
+        '413': *tooLarge
+        '415': *unsupported
         '500':
           $ref: '#/components/responses/InternalError'
 components:

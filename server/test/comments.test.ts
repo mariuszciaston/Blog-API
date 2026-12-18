@@ -6,7 +6,7 @@ import { expect, test } from 'vitest';
 
 import { app } from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
-import { discussion, signIn } from './post-helpers.js';
+import { discussion, save, signIn } from './post-helpers.js';
 
 function readComment(response: Response) {
 	const { data } = response.body as {
@@ -15,6 +15,19 @@ function readComment(response: Response) {
 	expect(Number.isInteger(data.id)).toBe(true);
 	expect(data.id).toBeGreaterThan(0);
 	return data;
+}
+
+async function submitSignedComment(
+	path: string,
+	token: string,
+	content: string,
+) {
+	const response = await request(app)
+		.post(path)
+		.auth(token, { type: 'bearer' })
+		.send({ content })
+		.expect(201);
+	return readComment(response);
 }
 
 test('guests read anonymous and named comments oldest first with original text', async () => {
@@ -193,4 +206,104 @@ test('invalid credentials never create a guest comment', async () => {
 	});
 	await submit('Bearer ' + token).expect(401);
 	await request(app).get(path).expect(200, { data: [] });
+});
+
+test('only the owner can open the private discussion in either publication state', async () => {
+	const { id, path, publish, token } = await discussion();
+	const other = await signIn('other@example.test');
+	const comment = readComment(
+		await request(app).post(path).send({ content: 'Hi' }).expect(201),
+	);
+	const privatePath = '/api/me/posts/' + id + '/comments';
+	await request(app).get(privatePath).expect(401);
+	for (const published of [true, false]) {
+		if (!published) await publish(false, 2);
+		await request(app)
+			.get(privatePath)
+			.auth(token, { type: 'bearer' })
+			.expect(200, { data: [comment] });
+		await request(app)
+			.get(privatePath)
+			.auth(other.token, { type: 'bearer' })
+			.expect(404);
+	}
+	await request(app).get(path).auth(token, { type: 'bearer' }).expect(404);
+});
+
+test('published comments can be removed by their signed-in commenter or the post owner', async () => {
+	const { id, path, token } = await discussion();
+	const other = await signIn('other@example.test');
+	const guest = readComment(
+		await request(app)
+			.post(path)
+			.send({ authorName: 'Author', content: 'Hi' })
+			.expect(201),
+	);
+	const signed = await submitSignedComment(path, other.token, 'Hello');
+	const guestPath = path + '/' + guest.id;
+	const signedPath = path + '/' + signed.id;
+	await request(app).delete(guestPath).expect(401);
+	await request(app)
+		.delete(guestPath)
+		.auth(other.token, { type: 'bearer' })
+		.expect(403);
+	const stranger = await signIn('stranger@example.test');
+	await request(app)
+		.delete(signedPath)
+		.auth(stranger.token, { type: 'bearer' })
+		.expect(403);
+	const draft = await save(token);
+	await request(app)
+		.delete('/api/posts/' + draft.id + '/comments/' + signed.id)
+		.auth(token, { type: 'bearer' })
+		.expect(404);
+	await request(app)
+		.get(path)
+		.expect(200, { data: [guest, signed] });
+	await request(app)
+		.delete(signedPath)
+		.auth(other.token, { type: 'bearer' })
+		.expect(204, '');
+	await request(app)
+		.delete(signedPath)
+		.auth(token, { type: 'bearer' })
+		.expect(404);
+	expect((await request(app).get('/api/posts').expect(200)).body).toMatchObject(
+		{
+			data: [{ commentCount: 1, id }],
+		},
+	);
+	await request(app)
+		.delete(guestPath)
+		.auth(token, { type: 'bearer' })
+		.expect(204, '');
+	await request(app).get(path).expect(200, { data: [] });
+});
+
+test('only the owner can moderate hidden comments and republication restores survivors', async () => {
+	const { id, path, publish, token } = await discussion();
+	const other = await signIn('other@example.test');
+	const survivor = readComment(
+		await request(app).post(path).send({ content: 'Keep' }).expect(201),
+	);
+	const signed = await submitSignedComment(path, other.token, 'Remove');
+	await publish(false, 2);
+	const url = path + '/' + signed.id;
+	await request(app)
+		.delete(url)
+		.auth(other.token, { type: 'bearer' })
+		.expect(404);
+	await request(app)
+		.delete(url)
+		.auth(token, { type: 'bearer' })
+		.expect(204, '');
+	const list = await request(app)
+		.get('/api/me/posts')
+		.auth(token, { type: 'bearer' })
+		.expect(200);
+	expect(list.body).toMatchObject({ data: [{ commentCount: 1, id }] });
+	await publish(true, 3);
+	await request(app)
+		.get(path)
+		.expect(200, { data: [survivor] });
 });

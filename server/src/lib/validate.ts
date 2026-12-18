@@ -29,6 +29,11 @@ export function validate(...allowedFields: string[]): RequestHandler {
 	};
 }
 
-export const postId = param('postId')
-	.matches(/^[1-9]\d*$/)
-	.isInt({ max: 2147483647 });
+function idParam(name: string) {
+	return param(name)
+		.matches(/^[1-9]\d*$/)
+		.isInt({ max: 2147483647 });
+}
+
+export const postId = idParam('postId');
+export const commentId = idParam('commentId');

@@ -9,6 +9,9 @@ import {
   useRouteError,
 } from "react-router-dom";
 
+import Discussion, { type Comment, CommentCount } from "./Discussion";
+import { read } from "./read";
+
 interface Article extends Post {
   content: string;
 }
@@ -25,23 +28,21 @@ interface Post {
   title: string;
 }
 
-function loadArticle({ params }: LoaderFunctionArgs) {
+async function loadArticle({ params }: LoaderFunctionArgs) {
   const id = params.postId;
   if (!id || !/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) {
     throw new Response(null, { status: 404 });
   }
-  return read<Article>(`/api/posts/${id}`);
+  const path = `/api/posts/${id}`;
+  const [post, comments] = await Promise.all([
+    read<Article>(path),
+    read<Comment[]>(path + "/comments"),
+  ]);
+  return { comments, post };
 }
 
 function loadPosts() {
   return read<FeedPost[]>("/api/posts");
-}
-
-async function read<T>(path: string) {
-  const response = await fetch(path);
-  if (!response.ok) throw response;
-  const { data } = (await response.json()) as { data: T };
-  return data;
 }
 
 const date = new Intl.DateTimeFormat("en", {
@@ -50,17 +51,20 @@ const date = new Intl.DateTimeFormat("en", {
 });
 
 function ArticlePage() {
-  const post = useLoaderData<typeof loadArticle>();
+  const { comments, post } = useLoaderData<typeof loadArticle>();
   return (
-    <article>
-      <title>{post.title + " | Folio"}</title>
-      <BackLink />
-      <h1>{post.title}</h1>
-      <Byline post={post} />
-      <p className="mt-8 font-serif text-xl leading-relaxed whitespace-pre-wrap text-stone-800">
-        {post.content}
-      </p>
-    </article>
+    <>
+      <article>
+        <title>{post.title + " | Folio"}</title>
+        <BackLink />
+        <h1>{post.title}</h1>
+        <Byline post={post} />
+        <p className="mt-8 font-serif text-xl leading-relaxed whitespace-pre-wrap text-stone-800">
+          {post.content}
+        </p>
+      </article>
+      <Discussion initialComments={comments} key={post.id} postId={post.id} />
+    </>
   );
 }
 
@@ -113,8 +117,8 @@ function Feed() {
             {post.excerpt}
           </p>
           <p className="mt-5 flex items-center gap-2 text-sm text-stone-600">
-            <MessageCircle aria-hidden size={16} /> {post.commentCount}{" "}
-            {post.commentCount === 1 ? "comment" : "comments"}
+            <MessageCircle aria-hidden size={16} />{" "}
+            <CommentCount count={post.commentCount} />
           </p>
         </article>
       ))}

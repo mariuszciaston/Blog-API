@@ -22,8 +22,6 @@
 		"clean": "rm -rf dist",
 		"build": "tsc -p tsconfig.build.json",
 		"start": "NODE_ENV=production node dist/src/server.js",
-		"db:wipe": "npm run prisma:reset --",
-		"db:seed": "npm run prisma:seed",
 		"prisma:validate": "prisma validate",
 		"prisma:reset": "npx prisma migrate reset",
 		"prisma:migrate": "npx prisma migrate dev",

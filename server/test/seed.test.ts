@@ -2,12 +2,19 @@ import bcrypt from 'bcryptjs';
 import { spawnSync } from 'node:child_process';
 import { afterAll, beforeEach, expect, test } from 'vitest';
 
+import posts from '../prisma/posts.json' with { type: 'json' };
 import { prisma } from '../src/lib/prisma.js';
 
 const firstEmail = 'first@example.test';
 const changedEmail = 'changed@example.test';
 const otherEmail = 'other@example.test';
 const password = '  exact password  ';
+const seededEmails = [
+	'mariusz@example.test',
+	firstEmail,
+	changedEmail,
+	otherEmail,
+];
 
 function seed(email: string, password: string) {
 	const { status, stderr, stdout } = spawnSync(
@@ -31,18 +38,17 @@ beforeEach(async () => {
 	}
 
 	return async () => {
+		await prisma.post.deleteMany({
+			where: { author: { email: { in: seededEmails } } },
+		});
 		await prisma.author.deleteMany({
-			where: {
-				email: {
-					in: ['mariusz@example.test', firstEmail, changedEmail, otherEmail],
-				},
-			},
+			where: { email: { in: seededEmails } },
 		});
 	};
 });
 afterAll(async () => prisma.$disconnect());
 
-test('seeds only Mariusz with normalized email and the exact password', async () => {
+test('seeds Mariusz with normalized email, the exact password and published posts', async () => {
 	const { output, status } = seed('  Mariusz@Example.TEST ', password);
 	expect(status).toBe(0);
 	const authors = await prisma.author.findMany();
@@ -56,7 +62,17 @@ test('seeds only Mariusz with normalized email and the exact password', async ()
 	expect(await bcrypt.compare(password, author.passwordHash)).toBe(true);
 	expect(output).not.toContain(password.trim());
 	expect(output).not.toContain(author.passwordHash);
-	expect(await prisma.post.count()).toBe(0);
+	expect(
+		await prisma.post.findMany({
+			orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+			select: { content: true, title: true },
+			where: {
+				authorId: author.id,
+				published: true,
+				publishedAt: { not: null },
+			},
+		}),
+	).toEqual(posts);
 });
 
 test('repeating the seed preserves the original credentials even after an email change', async () => {
@@ -71,9 +87,10 @@ test('repeating the seed preserves the original credentials even after an email 
 	});
 	expect(seed(firstEmail, password).status).toBe(0);
 	expect(await prisma.author.findMany()).toEqual([updated]);
+	expect(await prisma.post.count()).toBe(posts.length);
 });
 
-test('any existing author makes seed credentials optional', async () => {
+test('seeds posts for an existing author without requiring credentials', async () => {
 	const author = await prisma.author.create({
 		data: {
 			email: otherEmail,
@@ -83,6 +100,32 @@ test('any existing author makes seed credentials optional', async () => {
 	});
 	expect(seed('', '').status).toBe(0);
 	expect(await prisma.author.findMany()).toEqual([author]);
+	expect(await prisma.post.count({ where: { authorId: author.id } })).toBe(
+		posts.length,
+	);
+});
+
+test('adds only missing posts and preserves an existing draft', async () => {
+	const author = await prisma.author.create({
+		data: {
+			email: firstEmail,
+			name: 'Writer',
+			passwordHash: 'unused',
+		},
+	});
+	const draft = await prisma.post.create({
+		data: {
+			authorId: author.id,
+			content: 'Edited draft',
+			title: posts[0].title,
+		},
+	});
+
+	expect(seed(firstEmail, password).status).toBe(0);
+	expect(await prisma.post.count()).toBe(posts.length);
+	expect(await prisma.post.findUnique({ where: { id: draft.id } })).toEqual(
+		draft,
+	);
 });
 
 test.each([

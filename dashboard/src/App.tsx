@@ -1,11 +1,11 @@
-import { BookOpen } from "lucide-react";
+import { SquareText } from "lucide-react";
 import { type SubmitEvent, useEffect, useState } from "react";
 
 import { hasStatus, request } from "./api";
 import Editor, { type Editing, type SavedPost } from "./Editor";
 import Posts from "./Posts";
 
-const key = "folio.dashboard.token";
+const key = "blog.dashboard.token";
 const expired = "Session expired. Sign in again.";
 
 interface Author {
@@ -125,10 +125,10 @@ export default function App() {
   return (
     <>
       <header>
-        <strong>
-          <BookOpen aria-hidden="true" />
-          Folio
-        </strong>
+        <a href="/">
+          <SquareText aria-hidden className="-mt-1" size={28} />
+          Blog
+        </a>
         {author && (
           <>
             <span>{author.name}</span>

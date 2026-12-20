@@ -92,7 +92,7 @@ export default function Discussion({
       aria-labelledby="discussion"
       className="mt-12 border-t border-stone-300 pt-8"
     >
-      <h2 className="mb-5 font-serif text-3xl font-semibold" id="discussion">
+      <h2 className="mb-5 text-xl font-bold" id="discussion">
         <CommentCount count={comments.length} />
       </h2>
       {comments.length === 0 && <p>No comments yet.</p>}
@@ -102,15 +102,13 @@ export default function Discussion({
             <li className="py-5" key={id}>
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <strong>{authorName}</strong>
-                <span className="text-sm font-medium text-orange-800">
-                  {badge ?? "Guest"}
-                </span>
+                <span className="text-sm font-medium">{badge ?? "Guest"}</span>
                 <time className="text-sm text-stone-600" dateTime={createdAt}>
                   {timestamp.format(new Date(createdAt))}
                 </time>
                 {author && author.id === authorId && (
                   <button
-                    className="cursor-pointer py-2 text-sm text-orange-800 underline"
+                    className="cursor-pointer py-2 text-sm underline"
                     disabled={!!pending}
                     onClick={() => remove(id)}
                     type="button"
@@ -198,7 +196,7 @@ function CommentForm({
 
   return (
     <form
-      className="mt-8 space-y-4 rounded-xl bg-stone-100 p-5 sm:p-7"
+      className="mt-8 space-y-4"
       onChange={() => {
         setStatus("");
         setError("");
@@ -206,14 +204,14 @@ function CommentForm({
       onInvalid={() => setStatus("")}
       onSubmit={submit}
     >
-      <h3 className="font-serif text-2xl font-semibold">Leave a comment</h3>
+      <h3 className="text-lg font-bold">Leave a comment</h3>
       {session === null ? (
         <>
           <label className="block font-medium">
             Display name (optional)
             <input
               aria-describedby="name-help"
-              className="mt-2 block w-full rounded-md border border-stone-500 bg-white p-3"
+              className="mt-2 block w-full border border-stone-500 p-2"
               name="authorName"
               readOnly={pending === "posting"}
             />
@@ -245,7 +243,7 @@ function CommentForm({
         Comment (required)
         <textarea
           aria-describedby="comment-help"
-          className="mt-2 block w-full rounded-md border border-stone-500 bg-white p-3"
+          className="mt-2 block w-full border border-stone-500 p-2"
           name="content"
           readOnly={pending === "posting"}
           required
@@ -260,7 +258,7 @@ function CommentForm({
       {typeof session !== "string" && (
         <button
           aria-disabled={!!pending}
-          className="cursor-pointer rounded-md bg-orange-800 px-5 py-3 font-medium text-white hover:bg-orange-900 aria-disabled:opacity-60"
+          className="cursor-pointer border px-4 py-2 aria-disabled:opacity-60"
           type="submit"
         >
           {pending === "posting" ? "Posting…" : "Post comment"}

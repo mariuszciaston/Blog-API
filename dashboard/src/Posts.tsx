@@ -227,7 +227,7 @@ export default function Posts({
                 ·{" "}
                 <button
                   aria-expanded={discussion?.id === post.id}
-                  className="border-0 px-1 underline"
+                  className="px-1"
                   disabled={pending !== null}
                   onClick={() =>
                     discussion?.id === post.id

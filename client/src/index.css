@@ -1,14 +1,22 @@
 @import "tailwindcss";
 
 body {
-  @apply bg-stone-50 text-emerald-950;
+  @apply bg-orange-100 font-mono leading-relaxed text-neutral-900;
 }
 
-h1 {
-  @apply mb-7 font-serif text-4xl font-semibold tracking-tight sm:text-5xl;
+main > h1 {
+  @apply mb-6 text-2xl font-bold;
 }
 
-a:hover,
-a:focus-visible {
-  @apply text-orange-800 underline underline-offset-4;
+main a {
+  @apply underline underline-offset-4;
+}
+
+article:not(:hover) h2 a {
+  @apply no-underline;
+}
+
+article h2 a::after {
+  content: "";
+  @apply absolute inset-0;
 }

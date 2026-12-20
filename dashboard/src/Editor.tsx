@@ -129,7 +129,7 @@ export default function Editor({
       {preview ? (
         <div className="-mx-5">
           <article className="mx-auto max-w-3xl px-5 sm:px-8">
-            <p className="my-7 font-medium text-orange-800" role="status">
+            <p className="my-7 text-sm text-stone-600" role="status">
               Private preview
             </p>
             <ArticleText

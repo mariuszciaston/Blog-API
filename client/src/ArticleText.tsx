@@ -15,13 +15,9 @@ export default function ArticleText({
 }) {
   return (
     <>
-      <h1 className="mb-7 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-        {post.title}
-      </h1>
+      <h1 className="mb-2 text-2xl font-bold">{post.title}</h1>
       <Byline post={post} />
-      <p className="mt-8 font-serif text-xl leading-relaxed whitespace-pre-wrap text-stone-800">
-        {post.content}
-      </p>
+      <p className="mt-6 whitespace-pre-wrap">{post.content}</p>
     </>
   );
 }

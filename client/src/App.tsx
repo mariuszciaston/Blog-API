@@ -1,6 +1,6 @@
 import type { LoaderFunctionArgs } from "react-router-dom";
 
-import { ArrowLeft, ArrowUpRight, BookOpen, MessageCircle } from "lucide-react";
+import { SquareText } from "lucide-react";
 import { type SubmitEvent, use, useState } from "react";
 import {
   createBrowserRouter,
@@ -36,7 +36,7 @@ function ArticlePage() {
   return (
     <>
       <article>
-        <title>{post.title + " | Folio"}</title>
+        <title>{post.title + " | Blog"}</title>
         <BackLink />
         <ArticleText post={post} />
       </article>
@@ -44,10 +44,7 @@ function ArticlePage() {
         <Discussion initialComments={comments} key={post.id} postId={post.id} />
       ) : (
         <p className="mt-12 border-t border-stone-300 pt-8" role="alert">
-          Couldn’t load the discussion.{" "}
-          <a className="underline" href={window.location.href}>
-            Retry
-          </a>
+          Couldn’t load the discussion. <a href={window.location.href}>Retry</a>
         </p>
       )}
     </>
@@ -56,11 +53,7 @@ function ArticlePage() {
 
 function BackLink() {
   return (
-    <a
-      className="mb-7 inline-flex items-center gap-2 py-2 text-sm font-medium text-orange-800"
-      href="/"
-    >
-      <ArrowLeft aria-hidden size={18} />
+    <a className="mb-6 inline-block text-sm" href="/">
       All posts
     </a>
   );
@@ -70,29 +63,17 @@ function Feed() {
   const posts = useLoaderData<typeof loadPosts>();
   return (
     <>
-      <title>Latest posts | Folio</title>
+      <title>Latest posts | Blog</title>
       <h1>Latest posts</h1>
       {posts.length === 0 && <p>No posts yet</p>}
       {posts.map((post) => (
-        <article className="border-t border-stone-300 py-8" key={post.id}>
-          <Byline post={post} />
-          <h2 className="my-3 font-serif text-3xl font-semibold sm:text-4xl">
-            <a
-              className="flex items-start justify-between gap-4"
-              href={`/posts/${post.id}`}
-            >
-              {post.title}
-              <ArrowUpRight
-                aria-hidden
-                className="mt-1 shrink-0 text-orange-800"
-              />
-            </a>
+        <article className="relative mb-9" key={post.id}>
+          <h2 className="mb-1 text-lg font-bold">
+            <a href={`/posts/${post.id}`}>{post.title}</a>
           </h2>
-          <p className="text-lg leading-relaxed text-stone-700">
-            {post.excerpt}
-          </p>
-          <p className="mt-5 flex items-center gap-2 text-sm text-stone-600">
-            <MessageCircle aria-hidden size={16} />{" "}
+          <Byline post={post} />
+          <p className="my-2 line-clamp-3 text-ellipsis">{post.excerpt}</p>
+          <p className="text-sm text-stone-600">
             <CommentCount count={post.commentCount} />
           </p>
         </article>
@@ -128,13 +109,9 @@ function ReadError() {
   return (
     <>
       <BackLink />
-      <title>{message + " | Folio"}</title>
+      <title>{message + " | Blog"}</title>
       <h1>{message}</h1>
-      {!missing && (
-        <a className="underline" href={window.location.href}>
-          Try again
-        </a>
-      )}
+      {!missing && <a href={window.location.href}>Try again</a>}
     </>
   );
 }
@@ -154,14 +131,19 @@ export default function App() {
   const session = useSession();
   return (
     <SessionContext value={session}>
-      <div className="mx-auto max-w-3xl px-5 sm:px-8">
-        <header className="flex items-center gap-2 border-b border-stone-300 py-6 font-serif text-3xl font-bold">
-          <BookOpen aria-hidden className="text-orange-800" /> Folio
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 font-sans text-sm font-medium wrap-anywhere text-orange-800">
+      <div className="mx-auto max-w-2xl px-5">
+        <header className="flex items-center gap-3 py-6">
+          <a
+            className="flex shrink-0 items-center gap-2 text-2xl font-bold"
+            href="/"
+          >
+            <SquareText aria-hidden className="-mt-1" size={28} /> Blog
+          </a>
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 text-sm wrap-anywhere">
             <Account />
           </div>
         </header>
-        <main className="py-10 wrap-anywhere sm:py-14">
+        <main className="-mx-5 bg-white px-5 py-6 wrap-anywhere">
           <RouterProvider router={router} />
         </main>
       </div>
@@ -221,7 +203,7 @@ function Account() {
       )}
       <dialog
         aria-labelledby="login-title"
-        className="m-auto w-96 rounded-xl p-6 text-emerald-950 backdrop:bg-black/40"
+        className="m-auto w-96 p-6 backdrop:bg-black/40"
         onClose={() => {
           pending?.abort();
           setError("");
@@ -230,14 +212,14 @@ function Account() {
         ref={dialog}
       >
         <form className="space-y-4 text-left text-base" onSubmit={submit}>
-          <h2 className="font-serif text-2xl font-semibold" id="login-title">
+          <h2 className="text-lg font-bold" id="login-title">
             Author sign in
           </h2>
           <label className="block">
             Email
             <input
               autoComplete="username"
-              className="mt-1 block w-full rounded-md border p-2"
+              className="mt-1 block w-full border border-stone-500 p-2"
               name="email"
               required
               type="email"
@@ -247,7 +229,7 @@ function Account() {
             Password
             <input
               autoComplete="current-password"
-              className="mt-1 block w-full rounded-md border p-2"
+              className="mt-1 block w-full border border-stone-500 p-2"
               name="password"
               required
               type="password"
@@ -259,7 +241,7 @@ function Account() {
             </p>
           )}
           <button
-            className="cursor-pointer rounded-md bg-orange-800 px-5 py-3 text-white"
+            className="cursor-pointer border px-4 py-2"
             disabled={!!pending}
             type="submit"
           >

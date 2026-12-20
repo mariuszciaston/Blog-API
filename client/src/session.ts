@@ -8,7 +8,7 @@ interface Author {
   token: string;
 }
 
-const key = "folio.token";
+const key = "blog.token";
 
 export function useSession() {
   const dialog = useRef<HTMLDialogElement>(null);

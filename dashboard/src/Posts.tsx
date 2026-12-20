@@ -4,7 +4,8 @@ import type { Comment } from "../../client/src/Discussion";
 import type { SavedPost } from "./Editor";
 
 import { hasStatus, remove, request } from "./api";
-import { confirmVisibility, setPublished } from "./visibility";
+import { setPublished } from "./visibility";
+import VisibilityDialog from "./VisibilityDialog";
 
 interface Post {
   commentCount: number;
@@ -43,6 +44,7 @@ export default function Posts({
     comments: Comment[];
     id: number;
   }>(null);
+  const [visibilityPost, setVisibilityPost] = useState<null | Post>(null);
   const [revision, setRevision] = useState(0);
   const expired = useEffectEvent(onExpired);
   useEffect(() => {
@@ -151,7 +153,6 @@ export default function Posts({
   }
 
   async function changeVisibility(post: Post) {
-    if (!confirmVisibility(post.title, !post.published)) return;
     setPending({ action: "visibility", id: post.id });
     try {
       await setPublished(post, !post.published, token);
@@ -245,7 +246,7 @@ export default function Posts({
               </button>
               <button
                 disabled={pending !== null}
-                onClick={() => changeVisibility(post)}
+                onClick={() => setVisibilityPost(post)}
               >
                 {pending?.id === post.id && pending.action === "visibility"
                   ? "Saving…"
@@ -294,6 +295,15 @@ export default function Posts({
             )}
           </article>
         ))
+      )}
+      {visibilityPost && (
+        <VisibilityDialog
+          onClose={(confirmed) => {
+            setVisibilityPost(null);
+            if (confirmed && isCurrent()) void changeVisibility(visibilityPost);
+          }}
+          post={visibilityPost}
+        />
       )}
     </>
   );

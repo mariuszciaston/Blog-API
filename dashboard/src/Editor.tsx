@@ -2,7 +2,8 @@ import { type SubmitEvent, useState } from "react";
 
 import ArticleText from "../../client/src/ArticleText";
 import { hasStatus, request } from "./api";
-import { confirmVisibility, setPublished } from "./visibility";
+import { setPublished } from "./visibility";
+import VisibilityDialog from "./VisibilityDialog";
 
 export interface Editing extends Fields {
   authorId: number;
@@ -39,6 +40,8 @@ export default function Editor({
   const [message, setMessage] = useState("");
   const [conflict, setConflict] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const changed = title !== saved?.title || content !== saved?.content;
   const titleError = validate(title, "title", 200);
   const bodyError = validate(content, "body", 100_000);
 
@@ -72,12 +75,11 @@ export default function Editor({
     }
   }
 
-  async function save(event: SubmitEvent<HTMLFormElement>) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (conflict || busy) return;
     const action = event.nativeEvent.submitter?.id;
     const unpublish = action === "unpublish";
-    const publish = action === "publish";
     if (!unpublish && (titleError || bodyError)) {
       setSubmitted(true);
       event.currentTarget
@@ -85,13 +87,16 @@ export default function Editor({
         ?.focus();
       return;
     }
-    if (publish && !confirmVisibility(title, true)) return;
-    if (unpublish && (!saved || !confirmVisibility(saved.title, false))) return;
+    if (action === "publish" || unpublish) setConfirming(true);
+    else void save("save");
+  }
 
+  async function save(action: "publish" | "save" | "unpublish") {
+    const publish = action === "publish";
+    const unpublish = action === "unpublish";
     setBusy(true);
     setError("");
     setMessage("");
-    const changed = title !== saved?.title || content !== saved?.content;
     let post = saved;
     try {
       if (unpublish && post) {
@@ -168,7 +173,7 @@ export default function Editor({
           </article>
         </div>
       ) : (
-        <form className="mt-5" noValidate onSubmit={save}>
+        <form className="mt-5" noValidate onSubmit={submit}>
           <h1>
             {saved?.published
               ? "Edit published post"
@@ -245,6 +250,16 @@ export default function Editor({
             )}
           </div>
         </form>
+      )}
+      {confirming && saved && (
+        <VisibilityDialog
+          changed={changed}
+          onClose={(confirmed) => {
+            setConfirming(false);
+            if (confirmed) void save(saved.published ? "unpublish" : "publish");
+          }}
+          post={saved.published ? saved : { published: false, title }}
+        />
       )}
     </>
   );

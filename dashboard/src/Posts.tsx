@@ -4,6 +4,7 @@ import type { Comment } from "../../client/src/Discussion";
 import type { SavedPost } from "./Editor";
 
 import { hasStatus, remove, request } from "./api";
+import { confirmVisibility, setPublished } from "./visibility";
 
 interface Post {
   commentCount: number;
@@ -150,20 +151,10 @@ export default function Posts({
   }
 
   async function changeVisibility(post: Post) {
-    const action = post.published ? "Unpublish" : "Publish";
-    const consequence = post.published
-      ? "Readers will no longer see the post or its discussion."
-      : "Anyone can read the post and join the discussion.";
-    if (!window.confirm(`${action} “${post.title}”?\n\n${consequence}`)) return;
+    if (!confirmVisibility(post.title, !post.published)) return;
     setPending({ action: "visibility", id: post.id });
     try {
-      await request(`/posts/${post.id}/publish`, token, {
-        body: JSON.stringify({
-          published: !post.published,
-          version: post.version,
-        }),
-        method: "PATCH",
-      });
+      await setPublished(post, !post.published, token);
       reload();
     } catch (cause) {
       if (hasStatus(cause, 401)) onExpired();

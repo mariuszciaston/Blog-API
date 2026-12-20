@@ -2,6 +2,7 @@ import { type SubmitEvent, useState } from "react";
 
 import ArticleText from "../../client/src/ArticleText";
 import { hasStatus, request } from "./api";
+import { confirmVisibility, setPublished } from "./visibility";
 
 export interface Editing extends Fields {
   authorId: number;
@@ -74,37 +75,60 @@ export default function Editor({
   async function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (conflict || busy) return;
-    setSubmitted(true);
-    if (titleError || bodyError) {
+    const action = event.nativeEvent.submitter?.id;
+    const unpublish = action === "unpublish";
+    const publish = action === "publish";
+    if (!unpublish && (titleError || bodyError)) {
+      setSubmitted(true);
       event.currentTarget
         .querySelector<HTMLElement>(titleError ? "#title" : "#body")
         ?.focus();
       return;
     }
+    if (publish && !confirmVisibility(title, true)) return;
+    if (unpublish && (!saved || !confirmVisibility(saved.title, false))) return;
+
     setBusy(true);
     setError("");
     setMessage("");
+    const changed = title !== saved?.title || content !== saved?.content;
+    let post = saved;
     try {
-      const post = await request<SavedPost>(
-        saved ? `/posts/${saved.id}` : "/posts",
-        author.token,
-        {
-          body: JSON.stringify({ content, title, version: saved?.version }),
-          method: saved ? "PUT" : "POST",
-        },
-      );
+      if (unpublish && post) {
+        post = await setPublished(post, false, author.token);
+      } else if (!post || !publish || changed) {
+        post = await request<SavedPost>(
+          saved ? `/posts/${saved.id}` : "/posts",
+          author.token,
+          {
+            body: JSON.stringify({ content, title, version: saved?.version }),
+            method: saved ? "PUT" : "POST",
+          },
+        );
+      }
+      if (publish) post = await setPublished(post, true, author.token);
       setSubmitted(false);
       onChange({ ...editing, saved: post });
-      setMessage(
-        post.published
-          ? "Changes saved and visible to readers."
-          : "Draft saved.",
-      );
+      if (unpublish) {
+        setMessage(
+          changed
+            ? "Post unpublished. Your edits are still unsaved."
+            : "Post unpublished.",
+        );
+      } else
+        setMessage(
+          post.published
+            ? "Changes saved and visible to readers."
+            : "Draft saved.",
+        );
     } catch (cause) {
+      if (post !== saved) onChange({ ...editing, saved: post });
       if (hasStatus(cause, 401)) onExpired();
       else if (hasStatus(cause, 409)) setConflict(true);
       else if (hasStatus(cause, 404))
         setError("Post no longer available. Copy your changes before leaving.");
+      else if (publish) setError("Couldn’t publish. Please try again.");
+      else if (unpublish) setError("Couldn’t unpublish. Please try again.");
       else setError("Couldn’t save. Please try again.");
     } finally {
       setBusy(false);
@@ -203,13 +227,23 @@ export default function Editor({
               (saved?.published &&
                 "Saving changes makes them public immediately.")}
           </p>
-          <button disabled={busy || conflict}>
-            {busy
-              ? "Working…"
-              : saved?.published
-                ? "Save changes"
-                : "Save draft"}
-          </button>
+          <div className="grid auto-cols-fr grid-flow-col gap-3">
+            <button disabled={busy || conflict}>
+              {busy
+                ? "Working…"
+                : saved?.published
+                  ? "Save changes"
+                  : "Save draft"}
+            </button>
+            {saved && (
+              <button
+                disabled={busy || conflict}
+                id={saved.published ? "unpublish" : "publish"}
+              >
+                {saved.published ? "Unpublish" : "Publish"}
+              </button>
+            )}
+          </div>
         </form>
       )}
     </>

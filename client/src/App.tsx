@@ -136,16 +136,11 @@ export default function App() {
   return (
     <SessionContext value={session}>
       <div className="mx-auto w-full max-w-2xl px-5">
-        <header className="flex items-center gap-3 py-6">
-          <a
-            className="flex shrink-0 items-center gap-2 text-2xl font-bold"
-            href="/"
-          >
+        <header>
+          <a href="/">
             <SquareText aria-hidden className="-mt-1" size={28} /> Blog
           </a>
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 wrap-anywhere">
-            <Account />
-          </div>
+          <Account />
         </header>
         <main className="-mx-5 bg-white px-5 py-6 wrap-anywhere">
           <RouterProvider router={router} />
@@ -156,6 +151,8 @@ export default function App() {
   );
 }
 
+const accountButtonClass =
+  "min-h-10 cursor-pointer border px-3 enabled:hover:bg-gray-100";
 const signInButtonClass =
   "cursor-pointer border px-4 py-2 enabled:hover:bg-gray-100";
 
@@ -192,11 +189,8 @@ function Account() {
   if (session && session !== "expired") {
     return (
       <>
-        {session.name}{" "}
-        <button
-          className="min-h-10 cursor-pointer border px-3 enabled:hover:bg-gray-100"
-          onClick={signOut}
-        >
+        <span className="wrap-anywhere">{session.name}</span>
+        <button className={accountButtonClass} onClick={signOut}>
           Sign out
         </button>
       </>
@@ -204,11 +198,11 @@ function Account() {
   }
   return (
     <>
-      <button className={signInButtonClass} onClick={showLogin}>
+      <button className={accountButtonClass} onClick={showLogin}>
         Author sign in
       </button>
       {session === "expired" && (
-        <button className="cursor-pointer py-2 underline" onClick={signOut}>
+        <button className="min-h-10 cursor-pointer underline" onClick={signOut}>
           Continue as guest
         </button>
       )}

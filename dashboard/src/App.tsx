@@ -3,6 +3,7 @@ import { type SubmitEvent, useEffect, useState } from "react";
 
 import { hasStatus, request } from "./api";
 import Editor, { type Editing, type SavedPost } from "./Editor";
+import Footer from "./Footer";
 import Posts from "./Posts";
 
 const key = "blog.dashboard.token";
@@ -183,6 +184,7 @@ export default function App() {
           />
         )}
       </main>
+      <Footer />
     </>
   );
 }

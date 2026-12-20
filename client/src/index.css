@@ -1,4 +1,14 @@
 @import "tailwindcss";
+@import "@fortawesome/fontawesome-free/css/fontawesome.css";
+@import "@fortawesome/fontawesome-free/css/brands.css";
+
+#root {
+  @apply flex min-h-dvh flex-col;
+}
+
+#root > footer {
+  @apply mt-auto;
+}
 
 body {
   @apply bg-orange-100 font-mono leading-relaxed text-neutral-900;

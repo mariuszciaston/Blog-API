@@ -1,5 +1,15 @@
 @import "tailwindcss";
+@import "@fortawesome/fontawesome-free/css/fontawesome.css";
+@import "@fortawesome/fontawesome-free/css/brands.css";
 @source "../../client/src/ArticleText.tsx";
+
+#root {
+  @apply flex min-h-dvh flex-col;
+}
+
+#root > footer {
+  @apply mt-auto;
+}
 
 body {
   @apply mx-auto max-w-4xl bg-blue-100 px-5 font-mono leading-relaxed wrap-anywhere text-neutral-900;
@@ -51,7 +61,7 @@ article div {
   @apply min-w-0;
 }
 [data-published],
-footer {
+article footer {
   @apply text-sm text-stone-600;
 }
 h2 {

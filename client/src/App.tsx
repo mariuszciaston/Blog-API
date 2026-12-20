@@ -12,6 +12,7 @@ import {
 
 import ArticleText, { Byline } from "./ArticleText";
 import Discussion, { type Comment, CommentCount } from "./Discussion";
+import Footer from "./Footer";
 import { read } from "./read";
 import { SessionContext, useSession } from "./session";
 
@@ -131,7 +132,7 @@ export default function App() {
   const session = useSession();
   return (
     <SessionContext value={session}>
-      <div className="mx-auto max-w-2xl px-5">
+      <div className="mx-auto w-full max-w-2xl px-5">
         <header className="flex items-center gap-3 py-6">
           <a
             className="flex shrink-0 items-center gap-2 text-2xl font-bold"
@@ -147,6 +148,7 @@ export default function App() {
           <RouterProvider router={router} />
         </main>
       </div>
+      <Footer />
     </SessionContext>
   );
 }

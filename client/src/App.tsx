@@ -68,7 +68,10 @@ function Feed() {
       <h1>Latest posts</h1>
       {posts.length === 0 && <p>No posts yet</p>}
       {posts.map((post) => (
-        <article className="relative mb-9" key={post.id}>
+        <article
+          className="relative border-t border-stone-200 py-6"
+          key={post.id}
+        >
           <h2 className="mb-1 text-lg font-bold">
             <a href={`/posts/${post.id}`}>{post.title}</a>
           </h2>

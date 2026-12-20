@@ -139,7 +139,7 @@ export default function App() {
           >
             <SquareText aria-hidden className="-mt-1" size={28} /> Blog
           </a>
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 text-sm wrap-anywhere">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 wrap-anywhere">
             <Account />
           </div>
         </header>
@@ -150,6 +150,9 @@ export default function App() {
     </SessionContext>
   );
 }
+
+const signInButtonClass =
+  "cursor-pointer border px-4 py-2 enabled:hover:bg-gray-100";
 
 function Account() {
   const { dialog, session, showLogin, signIn, signOut } = use(SessionContext)!;
@@ -185,7 +188,10 @@ function Account() {
     return (
       <>
         {session.name}{" "}
-        <button className="cursor-pointer py-2 underline" onClick={signOut}>
+        <button
+          className="min-h-10 cursor-pointer border px-3 enabled:hover:bg-gray-100"
+          onClick={signOut}
+        >
           Sign out
         </button>
       </>
@@ -193,7 +199,7 @@ function Account() {
   }
   return (
     <>
-      <button className="cursor-pointer py-2 underline" onClick={showLogin}>
+      <button className={signInButtonClass} onClick={showLogin}>
         Author sign in
       </button>
       {session === "expired" && (
@@ -240,20 +246,22 @@ function Account() {
               {error}
             </p>
           )}
-          <button
-            className="cursor-pointer border px-4 py-2"
-            disabled={!!pending}
-            type="submit"
-          >
-            {pending ? "Signing in…" : "Sign in"}
-          </button>
-          <button
-            className="ml-4 cursor-pointer underline"
-            onClick={() => dialog.current?.close()}
-            type="button"
-          >
-            Cancel
-          </button>
+          <div className="grid grid-cols-2 gap-4 pt-4">
+            <button
+              className={signInButtonClass}
+              disabled={!!pending}
+              type="submit"
+            >
+              {pending ? "Signing in…" : "Sign in"}
+            </button>
+            <button
+              className={signInButtonClass}
+              onClick={() => dialog.current?.close()}
+              type="button"
+            >
+              Cancel
+            </button>
+          </div>
         </form>
       </dialog>
     </>

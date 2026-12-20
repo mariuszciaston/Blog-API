@@ -258,7 +258,7 @@ function CommentForm({
       {typeof session !== "string" && (
         <button
           aria-disabled={!!pending}
-          className="cursor-pointer border px-4 py-2 aria-disabled:opacity-60"
+          className="cursor-pointer border px-4 py-2 aria-disabled:opacity-60 aria-[disabled=false]:hover:bg-gray-100"
           type="submit"
         >
           {pending === "posting" ? "Posting…" : "Post comment"}

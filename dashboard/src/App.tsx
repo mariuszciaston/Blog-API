@@ -127,7 +127,7 @@ export default function App() {
       <header>
         <a href="/">
           <SquareText aria-hidden className="-mt-1" size={28} />
-          Blog
+          Blog Dashboard
         </a>
         {author && (
           <>

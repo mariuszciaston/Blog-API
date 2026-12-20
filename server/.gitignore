@@ -3,6 +3,8 @@
 .env.*
 !.env.example
 !.env.test.example
+!.env.studio.example
+
 
 # Dependencies
 /node_modules

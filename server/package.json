@@ -28,6 +28,8 @@
 		"prisma:generate": "npx prisma generate",
 		"prisma:deploy": "npx prisma migrate deploy",
 		"prisma:studio": "npx prisma studio",
+		"prisma:studio-linux": "DOTENV_CONFIG_PATH=.env.studio npm run prisma:studio -w server",
+		
 		"prisma:seed": "npx tsx prisma/seed.ts"
 	},
 	"keywords": [],

@@ -136,6 +136,7 @@ export default function Editor({
               post={{
                 authorName: author.name,
                 content,
+                id: saved?.id,
                 publishedAt: saved?.publishedAt ?? null,
                 title,
               }}

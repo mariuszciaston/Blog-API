@@ -28,11 +28,11 @@ beforeEach(async () => {
 		throw new Error('Author tests require an empty Author table in blog_test.');
 	}
 	return async () => {
-		await prisma.author.deleteMany({
-			where: {
-				email: { in: [email, 'other@example.test', 'new@example.test'] },
-			},
-		});
+		const where = {
+			email: { in: [email, 'other@example.test', 'new@example.test'] },
+		};
+		await prisma.post.deleteMany({ where: { author: where } });
+		await prisma.author.deleteMany({ where });
 	};
 });
 afterAll(async () => prisma.$disconnect());

@@ -21,4 +21,4 @@ Technologies:
 ![Blog-API-Dashboard.png](Blog-API-Dashboard.png) <br><br>
 
 > [!NOTE]
-> This project was created with heavy use of OpenAI Codex (GPT‑6.3 Astra) and Matt Pocock’s skills.
+> This project was created with OpenAI Codex (GPT‑6.3 Astra) and Matt Pocock’s skills.
